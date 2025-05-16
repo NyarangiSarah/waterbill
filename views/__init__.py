@@ -25,9 +25,11 @@ if app_views:
     from views.dashboard import *
     from views.admin import *
     from views.users import *
+    from views.properties import *
     
     from views.api.users import *
     from views.api.clusters import *
     from views.api.branches import *
     from views.api.company import *
+    from views.api.properties import *
 
