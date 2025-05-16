@@ -1,0 +1,111 @@
+#user-profile .profile-overview {
+  width: 25%;
+  height: 100%;
+}
+#user-profile .profile-overview hr {
+  width: 100%;
+  height: 1px;
+  margin: 15px 0;
+  border: none;
+  border-bottom: 1px solid rgb(201, 201, 201);
+}
+#user-profile .profile-overview .user-img {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+#user-profile .profile-overview .user-img img {
+  width: 100%;
+  height: 100%;
+  -o-object-fit: cover;
+     object-fit: cover;
+}
+#user-profile .profile-overview .user-name {
+  font-size: 1.3rem;
+  font-weight: bold;
+}
+#user-profile .profile-overview .user-role {
+  margin: 0;
+  margin-top: -20px;
+}
+#user-profile .profile-overview .sub-header .status {
+  background-color: rgb(40, 255, 40);
+  color: var(--mid-color-2);
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-weight: bold;
+}
+#user-profile .profile-overview .sub-header .status i {
+  display: inline-block;
+  transform: translateY(2px);
+  margin-right: 10px;
+}
+#user-profile .profile-overview .sub-header .unverified {
+  background-color: rgb(255, 40, 69);
+  color: var(--mid-color-1);
+}
+#user-profile .profile-overview .buttons {
+  width: 90%;
+}
+#user-profile .profile-overview .buttons button {
+  width: 100%;
+  height: 35px;
+  cursor: pointer;
+  background-color: var(--secondary-color);
+  color: var(--mid-color-1);
+  border: none;
+  outline: none;
+  font-family: inherit;
+  border-radius: 5px;
+  transition: 0.3s;
+}
+#user-profile .profile-overview .buttons button:hover {
+  background-color: var(--pure-blue);
+}
+#user-profile .profile-overview .buttons button i {
+  display: inline-block;
+  transform: translateY(2px);
+  margin-right: 5px;
+}
+#user-profile .profile-details {
+  width: 80%;
+  padding: 0 10px;
+  border-left: 1px solid rgba(0, 0, 0, 0.1);
+}
+#user-profile .profile-details form .input-containers .input-fields .field {
+  width: calc(50% - 20px);
+}
+#user-profile .profile-details form .buttons {
+  margin: 30px 0;
+}
+#user-profile .profile-details form .buttons button {
+  border-radius: 5px;
+  padding: 0 10px;
+  height: 35px;
+  margin: 0;
+  font-weight: 500;
+}
+#user-profile .profile-details form .buttons button:hover {
+  background-color: var(--pure-blue);
+}
+
+.offset-icons i {
+  display: inline-block;
+  transform: translateY(2px);
+}
+
+#system-permissions form .container {
+  width: 100%;
+  background-color: var(--mid-color-1);
+  border-radius: 7px;
+  padding: 10px;
+  margin: 0;
+}
+#system-permissions form .container .privilege {
+  width: 20%;
+}
+#system-permissions form .container .privilege label {
+  margin: 0;
+  margin-left: 5px;
+}/*# sourceMappingURL=user_profile.css.map */

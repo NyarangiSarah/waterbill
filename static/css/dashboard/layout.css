@@ -1,0 +1,385 @@
+/* Base styles for dashboard layout */
+:root {
+  --sidebar-width: 200px;
+  --topbar-height: 60px;
+}
+
+/* Mobile first approach */
+.dashboard-main {
+  position: relative;
+  display: block;
+}
+
+/* Sidebar section */
+.sec-l {
+  position: fixed;
+  top: 0;
+  left: -250px;
+  width: var(--sidebar-width);
+  height: 100vh;
+  background-color: white;
+  transition: left 0.3s ease;
+  z-index: 50;
+  overflow-y: auto;
+  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+/* Show sidebar when has 'open' class */
+.sec-l.open {
+  left: 0;
+}
+
+/* Hamburger menu button */
+.menu-toggle {
+  position: fixed;
+  top: 15px;
+  left: 15px;
+  z-index: 51;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--secondary-color);
+  border-radius: 5px;
+  cursor: pointer;
+  color: white;
+}
+
+/* Main content section */
+.sec-r {
+  width: 100%;
+  min-height: 100vh;
+  margin-left: 0;
+  transition: margin-left 0.3s ease;
+  padding: 0;
+}
+
+/* Overlay for mobile */
+.mobile-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 40;
+}
+
+.mobile-overlay.active {
+  display: block;
+}
+
+/* Tablet and smaller desktop */
+@media screen and (max-width: 1023px) {
+  .sec-r {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 100% !important; /* Force full width on mobile */
+    margin-left: 0 !important; /* Remove left margin on mobile */
+    overflow-y: scroll;
+    -webkit-overflow-scrolling: touch;
+    padding: 0;
+  }
+  
+  .sec-l {
+    left: -250px !important;
+  }
+  
+  .sec-l.open {
+    left: 0 !important;
+  }
+
+  /* Ensure the top navigation stays visible */
+  .dashboard-top {
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 998;
+  }
+
+  .dashboard-top .date {
+    display: none; /* Hide date on mobile to save space */
+  }
+
+  .dashboard-top .user {
+    scale: 0.9;  /* Slightly reduce size */
+  }
+
+  .dashboard-top .user .user-details {
+    max-width: 80px;  /* Limit width */
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Switch view button responsive */
+  .switch-user-view-one,
+  .switch-user-view-two,
+  .switch-user-view-thr {
+    scale: 0.9;  /* Slightly reduce size */
+    margin: 0 5px;
+  }
+
+  /* Page navigation links responsive */
+  .page-navigation-links ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .page-navigation-links ul li {
+    scale: 0.9;
+  }
+
+  .page-navigation-links ul li a {
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .page-navigation-links ul li a i {
+    margin: 0;
+    font-size: 1.2em;
+    color: inherit; /* This ensures icon color matches parent */
+  }
+
+  /* Hide text, keep icon */
+  .page-navigation-links ul li a span:not(.icon) {
+    display: none;
+  }
+
+  /* User section - show only icons */
+  .dashboard-top .user .user-details,
+  .dashboard-top .switch-user-view-one .user-details,
+  .dashboard-top .switch-user-view-two .user-details {
+    display: none;
+  }
+
+  .dashboard-top .user .carret {
+    display: none;
+  }
+
+  /* Adjust icon containers */
+  .dashboard-top .user .icon,
+  .dashboard-top .switch-user-view-one .icon,
+  .dashboard-top .switch-user-view-two .icon {
+    margin: 0;
+    width: 35px;
+    height: 35px;
+  }
+
+  /* Add tooltips for hover on icons */
+  .page-navigation-links ul li {
+    position: relative;
+  }
+
+  .page-navigation-links ul li:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.8em;
+    white-space: nowrap;
+    z-index: 1000;
+  }
+
+  /* Container width adjustment */
+  .dashboard-top > div {
+    width: 100% !important;  /* Override inline style */
+    margin: 0 !important;    /* Override inline style */
+    padding: 0 5px;
+  }
+}
+
+/* Even smaller screens */
+@media screen and (max-width: 768px) {
+  .dashboard-top .user .icon,
+  .dashboard-top .switch-user-view-one .icon,
+  .dashboard-top .switch-user-view-two .icon,
+  .dashboard-top .switch-user-view-thr .icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .dashboard-top .user-details {
+    font-size: 0.75em;
+  }
+
+  .page-navigation-links ul li a {
+    font-size: 0.8em;
+    padding: 4px 8px;
+  }
+}
+
+/* Desktop styles */
+@media screen and (min-width: 1024px) {
+  .dashboard-main {
+    display: flex;
+    flex-direction: row;
+  }
+
+  .sec-r {
+    position: relative;
+    margin-left: var(--sidebar-width);
+    width: calc(100% - 230px);
+    overflow-y: visible;
+    box-shadow: -1px 0 3px rgba(0, 0, 0, 0.05);
+  }
+
+  .sec-l {
+    left: 0;
+    box-shadow: none;
+    /* border-right: 1px solid rgba(0, 0, 0, 0.05);  */
+    /* Make it more subtle */
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+
+  .mobile-overlay {
+    display: none !important;
+  }
+}
+
+/* Optional: Add smooth scrolling to the entire page */
+html {
+  scroll-behavior: smooth;
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+body {
+  min-height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Update dashboard top styles */
+.dashboard-top {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: white;
+  z-index: 100;
+  padding: 10px 0;
+  border-bottom: 1px solid rgb(228, 228, 228);
+  margin: 0; /* Remove any margin */
+}
+
+/* Adjust container padding */
+.sec-r .container {
+  width: 97%;
+  margin: 0 auto;
+  padding: 15px 10px; /* Add padding to container instead */
+}
+
+/* Content section padding */
+.sec-r .container .content {
+  padding-top: 10px;
+}
+
+/* Modal styles - add these */
+.modal {
+  z-index: 1000 !important; /* Ensure modals are above everything */
+}
+
+.modal .overlay {
+  z-index: 999 !important;
+}
+
+.modal .content-container {
+  z-index: 1001 !important;
+  position: relative;
+}
+
+.branch-select-option {
+    font-size: 0.8em;
+    color: #007bff;
+}
+
+.navigate-many-loans div {
+    cursor: pointer;
+    padding: 10px;
+    transition: background-color 0.3s;
+}
+
+.navigate-many-loans div:hover {
+    background-color: rgba(0, 123, 255, 0.1);
+}
+
+.navigate-many-loans div.active {
+    background-color: rgba(0, 123, 255, 0.2);
+    font-weight: bold;
+} 
+
+.view-option {
+  position: relative;
+}
+
+.view-selector {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* .branch-selector {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  z-index: 1000;
+  width: 250px;
+} */
+
+.branch-option {
+  padding: 10px 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.branch-option:hover {
+  background: #f5f5f5;
+}
+
+.selected-branch {
+  font-weight: 500;
+  color: #666;
+}
+
+.team-option {
+  padding: 10px 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.team-option:hover {
+  background: #f5f5f5;
+}
+
+.selected-team {
+  font-weight: 500;
+  color: #666;
+}

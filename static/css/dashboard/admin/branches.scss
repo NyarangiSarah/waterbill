@@ -1,0 +1,46 @@
+.content-container {
+  width: 40% !important;
+}
+
+form {
+  margin-bottom: 10px;
+
+  .input-container {
+    margin: 10px 0;
+
+    label {
+      font-size: 0.8rem;
+      color: var(--dull-black);
+    }
+
+    select,
+    input {
+      width: 100%;
+      height: 40px;
+      border-radius: 5px;
+      outline: none;
+      border: 1px solid #ccc;
+      padding: 0 10px;
+      font-family: inherit;
+    }
+
+    select {
+      background: transparent;
+    }
+  }
+
+  .button {
+    button {
+      border-radius: 5px;
+      font-weight: bold;
+      text-transform: capitalize;
+      font-size: 1rem;
+    }
+  }
+}
+
+.w-5 {
+  td {
+    width: calc(100% / 5);
+  }
+}

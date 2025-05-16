@@ -1,0 +1,63 @@
+.overview-item div:first-child {
+  width: calc(20% - 20px);
+}
+.overview-item div:last-child {
+  width: calc(80% - 20px);
+}
+
+.search {
+  width: 100% !important;
+}
+.search .search-input {
+  width: 80%;
+}
+.search .search-input .icon {
+  width: 41px;
+  height: 41px;
+  background-color: var(--secondary-color);
+  border-radius: 10px;
+  margin-right: -20px;
+  position: relative;
+  z-index: 1;
+}
+.search .search-input .icon i {
+  position: relative;
+  left: 0;
+  right: 0;
+  top: 0;
+  color: var(--mid-color-1);
+  transform: translateY(2px);
+}
+.search .search-input input {
+  width: calc(100% - 40px);
+  height: 40px;
+  font-family: inherit;
+  outline: none;
+  border-radius: 10px;
+  padding-left: 30px;
+}
+.search .search-input input:focus {
+  border: 1px solid var(--secondary-color);
+  outline: none;
+}
+
+.button button {
+  height: 35px;
+  font-weight: bold !important;
+}
+.button button i {
+  position: relative;
+  left: 0;
+  right: 0;
+  top: 0;
+  color: var(--mid-color-1);
+  display: inline-block;
+  transform: translateY(2px);
+  margin-right: 10px;
+}
+
+#meetings,
+#active,
+#incomplete {
+  display: none;
+}/*# sourceMappingURL=group.css.map */

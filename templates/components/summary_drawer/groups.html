@@ -1,0 +1,124 @@
+<!-- GROUPS MAIN SECTION -->
+<div id="summary-drawer-groups" class="hide">
+  <!-- Complete groups -->
+  <div class="summary-drawer-groups-incomplete">
+    <div class="list">
+      {% if not incomplete_groups %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No incomplete groups found' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;" class="left-names">
+        <thead>
+          <tr>
+            <td class="action-icon">Action</td>
+            <td>Group name</td>
+            <td>Group id</td>
+            <td>Created at</td>
+            <td>Total member</td>
+            <td>Branch</td>
+            <td>BDO</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for group in incomplete_groups %}
+          <tr class="clickable-row" data-href="/groups/{{ group.id }}">
+            <td class="action-icon"><i class="fi fi-rs-settings"></i></td>
+            <td>{{ group.name }}</td>
+            <td>{{ group.id }}</td>
+            <td>{{ group.created_at.strftime('%d/%m/%Y') if group.created_at else '-' }}</td>
+            <td>{{ group.members|length }}</td>
+            <td>{{ group.branch.name if group.branch else '-' }}</td>
+            <td>{{ group.admin.name if group.admin else '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Active groups -->
+  <div class="summary-drawer-groups-active">
+    <div class="list">
+      {% if not active_groups %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No active groups' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Group name</td>
+            <td>Group id</td>
+            <td>Created at</td>
+            <td>Total member</td>
+            <td>Last loan request</td>
+            <td>Last meeting</td>
+            <td>Branch</td>
+            <td>BDO</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+
+          {% for group in active_groups %}
+          {% set last_meeting = group|get_last_meeting if group else none %}
+          <tr class="clickable-row" data-href="/groups/{{ group.id }}">
+            <td>{{ group.name }}</td>
+            <td>{{ group.id }}</td>
+            <td>{{ group.created_at.strftime('%d/%m/%Y') if group.created_at else '-' }}</td>
+            <td>{{ group.members|length }}</td>
+            <td>{{ last_meeting.date.strftime('%d/%m/%Y') if last_meeting else '-' }}</td>
+            <td>{{ group.branch.name if group.branch else '-' }}</td>
+            <td>{{ group.admin.name if group.admin else '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- dormant groups -->
+  <div class="summary-drawer-groups-dormant">
+    <div class="list">
+      {% if not dormant_groups %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No dormant groups data found' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Group name</td>
+            <td>Group id</td>
+            <td>Created at</td>
+            <td>Total member</td>
+            <td>Last loan request</td>
+            <td>Last meeting</td>
+            <td>Branch</td>
+            <td>BDO</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for group in dormant_groups %}
+          {% set last_meeting = group|get_last_meeting if group else none %}
+          <tr class="clickable-row" data-href="/groups/{{ group.id }}">
+            <td>{{ group.name }}</td>
+            <td>{{ group.id }}</td>
+            <td>{{ group.created_at.strftime('%d/%m/%Y') if group.created_at else '-' }}</td>
+            <td>{{ group.members|length }}</td>
+            <td>{{ last_meeting.date.strftime('%d/%m/%Y') if last_meeting else '-' }}</td>
+            <td>{{ group.branch.name if group.branch else '-' }}</td>
+            <td>{{ group.admin.name if group.admin else '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+</div>

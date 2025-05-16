@@ -1,0 +1,224 @@
+#use-cash-collateral,
+#billing-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  z-index: 9999;
+  transition: 0.4s;
+}
+#use-cash-collateral .overlay,
+
+#billing-modal .overlay {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(7.5px);
+  -webkit-backdrop-filter: blur(7.5px);
+  transition: 0.3s;
+}
+#use-cash-collateral .modal-content,
+#billing-modal .modal-content {
+  position: relative;
+  height: 100%;
+  width: 70%;
+  background-color: var(--primary-color);
+  margin: 0 auto;
+  padding: 10px 20px;
+  overflow-y: auto;
+  transition: 0.2s;
+}
+#use-cash-collateral .modal-content .heading,
+#billing-modal .modal-content .heading {
+  margin: 0;
+}
+#use-cash-collateral .modal-content .sections form .inputs-containers,
+#billing-modal .modal-content .sections form .inputs-containers {
+  margin-bottom: 10px;
+}
+#use-cash-collateral .modal-content .sections form input,
+#use-cash-collateral .modal-content .sections form select,
+#billing-modal .modal-content .sections form input,
+#billing-modal .modal-content .sections form select {
+  width: 100%;
+  height: 37px;
+  outline: none;
+  border: 1px solid rgb(185, 185, 255);
+  background-color: var(--mid-color-1);
+  padding: 5px;
+  font-family: inherit;
+  border-radius: 5px;
+}
+#use-cash-collateral .modal-content .sections form input:focus,
+#use-cash-collateral .modal-content .sections form select:focus,
+#billing-modal .modal-content .sections form input:focus,
+#billing-modal .modal-content .sections form select:focus {
+  outline: 1px solid var(--secondary-color);
+}
+#use-cash-collateral .modal-content .sections form .button button,
+#billing-modal .modal-content .sections form .button button {
+  width: -moz-fit-content;
+  width: fit-content;
+  border-radius: 7px;
+  height: 37px;
+}
+#use-cash-collateral .modal-content .sections form .button button i,
+#billing-modal .modal-content .sections form .button button i {
+  display: inline-block;
+  margin-right: 10px;
+  transform: translateY(2px);
+}
+#use-cash-collateral .modal-content .sections .left,
+#billing-modal .modal-content .sections .left {
+  width: calc(60% - 20px);
+}
+#use-cash-collateral .modal-content .sections .left form .vertical-line,
+#billing-modal .modal-content .sections .left form .vertical-line {
+  display: inline-block;
+  width: 1px;
+  height: 180px;
+  background-color: rgb(185, 185, 255);
+  margin: 0 10px 0 0;
+}
+#use-cash-collateral .modal-content .sections .left form .containers,
+#billing-modal .modal-content .sections .left form .containers {
+  width: 100%;
+}
+#use-cash-collateral .modal-content .sections .left form .containers .member,
+#billing-modal .modal-content .sections .left form .containers .member {
+  background-color: var(--mid-color-1);
+  padding: 5px 10px;
+  border-radius: 7px;
+  position: relative;
+  background-color: rgb(255, 223, 165);
+  color: var(--mid-color-2);
+}
+#use-cash-collateral .modal-content .sections .left form .containers .member::before,
+#billing-modal .modal-content .sections .left form .containers .member::before {
+  content: "";
+  position: absolute;
+  display: block;
+  top: 50%;
+  left: -10px;
+  width: 10px;
+  height: 1px;
+  transform: translateY(-50%);
+  background-color: rgb(185, 185, 255);
+}
+#use-cash-collateral .modal-content .sections .left form .containers .member .icon,
+#billing-modal .modal-content .sections .left form .containers .member .icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--mid-color-1);
+  margin-right: 20px;
+}
+#use-cash-collateral .modal-content .sections .left form .containers .member .icon i,
+#billing-modal .modal-content .sections .left form .containers .member .icon i {
+  display: inline-block;
+  transform: translateY(3px);
+  font-size: 1.5rem;
+  color: orange;
+}
+#use-cash-collateral .modal-content .sections .left form .containers .member-2,
+#billing-modal .modal-content .sections .left form .containers .member-2 {
+  background-color: rgb(138, 255, 183);
+}
+#use-cash-collateral .modal-content .sections .left form .containers .member-2 .icon i,
+#billing-modal .modal-content .sections .left form .containers .member-2 .icon i {
+  color: rgb(0, 216, 83);
+}
+#use-cash-collateral .modal-content .sections .left form .containers .member-2 input:focus,
+#billing-modal .modal-content .sections .left form .containers .member-2 input:focus {
+  outline: 1px solid rgb(0, 180, 69);
+}
+#use-cash-collateral .modal-content .sections .right,
+#billing-modal .modal-content .sections .right {
+  width: calc(40% - 20px);
+}
+#use-cash-collateral .modal-content .sections .right .collateral-balance,
+#billing-modal .modal-content .sections .right .collateral-balance {
+  background-color: var(--secondary-color);
+  color: var(--mid-color-1);
+  font-size: 0.8rem;
+  padding: 10px;
+  border-radius: 10px;
+}
+#use-cash-collateral .modal-content .sections .right .collateral-balance .amount,
+#billing-modal .modal-content .sections .right .collateral-balance .amount {
+  font-size: 2.5rem;
+  margin: 0;
+}
+#use-cash-collateral .modal-content .sections .right .collateral-balance .small-p,
+#billing-modal .modal-content .sections .right .collateral-balance .small-p {
+  font-size: 0.8rem;
+  margin: 0;
+}
+#use-cash-collateral .modal-content .sections .right .collateral-balance .icon,
+#billing-modal .modal-content .sections .right .collateral-balance .icon {
+  width: 45px;
+  height: 45px;
+  background-color: var(--primary-color);
+  border-radius: 50%;
+  margin-right: 10px;
+}
+#use-cash-collateral .modal-content .sections .right .collateral-balance .icon i,
+#billing-modal .modal-content .sections .right .collateral-balance .icon i {
+  color: var(--secondary-color);
+  font-size: 1.8rem;
+  display: inline-block;
+  transform: translateY(4px);
+}
+#use-cash-collateral .modal-content .sections .right .client-loan .content-container .sec-big,
+#billing-modal .modal-content .sections .right .client-loan .content-container .sec-big {
+  width: 40%;
+}
+#use-cash-collateral .modal-content .sections .right .client-loan .content-container .sec-big p,
+#billing-modal .modal-content .sections .right .client-loan .content-container .sec-big p {
+  margin: 0;
+}
+#use-cash-collateral .modal-content .sections .right .client-loan .content-container .sec-big .amount,
+#billing-modal .modal-content .sections .right .client-loan .content-container .sec-big .amount {
+  font-size: 2.5rem;
+}
+#use-cash-collateral .modal-content .sections .right .client-loan .content-container .sec-small,
+#billing-modal .modal-content .sections .right .client-loan .content-container .sec-small {
+  width: 60%;
+  font-size: 0.8rem;
+}
+#use-cash-collateral .modal-content .sections .right .client-loan .content-container .sec-small p,
+#billing-modal .modal-content .sections .right .client-loan .content-container .sec-small p {
+  margin: 0;
+}
+#use-cash-collateral .modal-content .sections .right .client-loan .content-container .sec-small p span,
+#billing-modal .modal-content .sections .right .client-loan .content-container .sec-small p span {
+  font-weight: 600;
+  color: var(--secondary-color);
+}
+
+.hide-use-collateral-modal {
+  visibility: hidden;
+  transition: 0.5s;
+}
+.hide-use-collateral-modal .overlay {
+  opacity: 0;
+  transition: 0.3s;
+}
+.hide-use-collateral-modal .modal-content {
+  opacity: 0;
+  transform: scale(1.05);
+  transition: 0.2s;
+}
+
+.no-data-img {
+  width: 100%;
+  height: 250px;
+}
+.no-data-img img {
+  width: 100%;
+  height: 100%;
+  -o-object-fit: contain;
+     object-fit: contain;
+}/*# sourceMappingURL=use_collateral_modal.css.map */

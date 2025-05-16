@@ -1,0 +1,164 @@
+{% extends '/auth/home.html' %} 
+
+
+
+{% block content %}
+<section class="main">
+  <div class="container flex-row" >
+    <div class="sec-l" style="margin-top: -200px; margin-bottom: 0px; padding-top: 0;">
+        <div class="reg-icon">
+            <img
+              src="{{ url_for('static', filename='images/icons/user.svg') }}"
+              alt="user"
+            />
+        </div>
+      <h1>WELCOME TO <br />{{ companies.name if companies else 'SYSTEM NAME' }}</h1>
+    </div>
+    <div class="sec-r" style="margin-top: -200px; margin-bottom: 0px; padding-top: 0;">
+      
+      <!-- Horizontal navigation -->
+        <nav 
+            class="horizontal-links flex-row-center"
+            style="margin-top: 0px; margin-bottom: 20px; gap: 20px; border-bottom: none;"
+        >
+            <div class="link active" id="login-link">
+                <a href="#login">
+                    <p>Login</p>
+                </a>
+            </div>
+            <div class="link" id="register-link">
+                <a href="#register">
+                    <p>Register</p>
+                </a>
+            </div>
+        </nav>
+        <div class="tab-sections" style="font-size: 0.8rem;">
+
+            <!-- login section -->
+            <section id="login" style="background-color: transparent;">
+                    <p>Welcome back! Please enter your details to login.</p>
+                    {% set form_action = '/client/login?next='~next|urlencode if next else '/client/login'
+                    %}
+                    <form method="post" action="{{ form_action }}" id="login-form">
+                        <div>
+                        <i class="fi fi-rs-envelope"></i>
+                        <input
+                            type="email"
+                            name="email"
+                            placeholder="Email"
+                            autocomplete="off"
+                            autofill="off"
+                            required
+                        />
+                        </div>
+                        <div>
+                        <i class="fi fi-rs-lock"></i>
+                        <input
+                            type="password"
+                            name="password"
+                            placeholder="Password"
+                            autocomplete="new-password"
+                            autofill="off"
+                            required
+                        />
+                        </div>
+                        <div>
+                        <a href="/auth/forgotpassword">Forgot password?</a>
+                        </div>
+                        <div class="flex-row-space-between vert-hor-center">
+                        <div>
+                            <!-- <a href="/register">Create an account</a> -->
+                        </div>
+                        <div class="button" style="width: 200px">
+                            <button type="button" name="login" onclick="loggingInButton(this);">
+                            <span>Login <i class="fi fi-rs-arrow-right"></i></span>
+                            </button>
+                        </div>
+                        </div>
+                        <!-- <div>
+                            <p class="txt-align-right">Forgot password?</p>
+                        </div> -->
+                    </form>
+            </section>
+            <!-- register section -->
+            <section class="hide" id="register" style="background-color: transparent;">
+                    <p>Create an account to get started. Enter your details below.</p>
+                    {% set form_action = '/client/register?next='~next|urlencode if next else '/client/register'
+                    %}
+                    <form method="post" action="{{ form_action }}" id="register-form">
+                        <div>
+                            <i class="fi fi-rs-user"></i>
+                            <input
+                                type="text"
+                                name="name"
+                                placeholder="Organization Name"
+                                autocomplete="off"
+                                autofill="off"
+                                required
+                            />
+                        </div>
+                        <div>
+                            <i class="fi fi-rs-envelope"></i>
+                            <input
+                                type="email"
+                                name="email"
+                                placeholder="Email"
+                                autocomplete="off"
+                                autofill="off"
+                                required
+                            />
+                        </div>
+                        <div>
+                            <i class="fi fi-rs-phone-call"></i>
+                            <input
+                                type="phone"
+                                name="phone"
+                                placeholder="Phone Number"
+                                autocomplete="off"
+                                autofill="off"
+                                required
+                            />
+                        </div>
+                        
+                        <div class="flex-row-space-between vert-hor-center">
+                            <div>
+                                <!-- <a href="/register">Create an account</a> -->
+                            </div>
+                            <div class="button" style="width: 300px">
+                                <button type="button" name="register" onclick="registerButton(this);">
+                                <span>Register <i class="fi fi-rs-arrow-right"></i></span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+            </section>
+        </div>
+    </div>
+  </div>
+</section>
+<section
+  id="notification"
+  class="notification fs-0-8 flex-row-center {% if not messages %} hidden {% endif %} {% if messages and messages.errors %} error {% elif messages and messages.success %} success {% endif %}"
+>
+  <div class="details">
+    {% if messages and messages.errors %}
+    <p style="margin-right: 20px">
+      Please fix the following errors and try again
+    </p>
+    <ul>
+      {% for message in messages.errors %}
+      <li>{{ message }}</li>
+      {% endfor %}
+    </ul>
+    {% elif messages and messages.success %}
+    <p>{{ messages.success }}</p>
+    {% endif %}
+  </div>
+  <div
+    class="icon flex-col-center vert-hor-center"
+    onclick="toggleCloseNotification();"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+</section>
+{% endblock %}

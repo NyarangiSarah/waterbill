@@ -1,0 +1,19 @@
+@mixin button($background-color, $color, $border-color-inactive, $border-color-hover) {
+  border: 2px solid $border-color-inactive;
+  outline: none;
+  background-color: $background-color;
+  color: $color;
+  height: 30px;
+  padding: 0 20px;
+  border-radius: 20px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: 0.3s;
+  text-transform: capitalize;
+
+  &:hover {
+    background-color: transparent;
+    border: 2px solid $border-color-hover;
+    color: var(--secondary-color);
+  }
+}

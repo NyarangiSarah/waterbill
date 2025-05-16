@@ -1,0 +1,7 @@
+{% extends '/error_pages/base.html' %}
+
+{% block image %}
+<div class="image-container">
+  <img src="{{ url_for('static', filename='images/error_images/error.jpg') }}" alt="Error">
+</div>
+{% endblock %}

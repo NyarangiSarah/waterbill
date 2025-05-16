@@ -1,0 +1,36 @@
+.list .button button {
+  height: 35px;
+  font-weight: 600;
+}
+
+table tbody tr td .icon {
+  width: 25px;
+  height: 25px;
+  margin: 0 auto;
+  background: #e5e5e5;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: 0.3s;
+}
+table tbody tr td .icon i {
+  display: inline-block;
+  transform: translateY(2px);
+}
+table tbody tr td .approve:hover {
+  background: #00a65a;
+  color: #fff;
+}
+table tbody tr td .reject:hover {
+  background: #dd4b39;
+  color: #fff;
+}
+table tbody tr .name {
+  height: 37px;
+}
+table tbody tr .name p {
+  width: calc(100% - 40px);
+}/*# sourceMappingURL=users.css.map */

@@ -1,0 +1,21 @@
+<div class="modal flex-col-center vert-hor-center modal-hidden" id="{{modal_name}}">
+    <div class="overlay" onclick="toggleModalVisibility('{{modal_name}}');"></div>
+    <div class="close-button flex-col-center vert-hor-center" onclick="toggleModalVisibility('{{modal_name}}');">
+        <i class="fi fi-rs-cross"></i>
+    </div>
+    <div class="content-container vert-hor-center clickable-rows navigate-many-loans" 
+        style="min-height: 30%;">
+        <p class="fs-1-2 bold">View installments</p>
+        <div data-href="{{group_instl_url + instl_sect_url}}">
+            <i class="fi fi-rs-users"></i> Group - ({{instl_sect_name|title}})
+        </div>
+        <div data-href="{{individual_instl_url + instl_sect_url}}">
+            <i class="fi fi-rs-user"></i> Individual - ({{instl_sect_name|title}})
+        </div>
+        {#
+        <div data-href="{{all_instl_url + instl_sect_url}}">
+            <i class="fi fi-rs-list-check"></i> All - ({{instl_sect_name}})
+        </div>
+        #}
+    </div>
+</div>

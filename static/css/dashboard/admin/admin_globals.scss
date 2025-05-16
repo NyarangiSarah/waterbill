@@ -1,0 +1,188 @@
+.content-container {
+  width: 40% !important;
+}
+
+form {
+  margin-bottom: 10px;
+
+  .input-container,
+  .input-container-half,
+  .input-container-quarter {
+    margin: 10px 0;
+
+    label {
+      font-size: 0.8rem;
+      color: var(--dull-black);
+    }
+
+    select,
+    input {
+      width: 100%;
+      height: 40px;
+      border-radius: 5px;
+      outline: none;
+      border: 1px solid #ccc;
+      padding: 0 10px;
+      font-family: inherit;
+
+      &:focus {
+        border: 1px solid var(--secondary-color);
+      }
+    }
+
+    select {
+      background: transparent;
+    }
+  }
+
+  .button {
+    button {
+      border-radius: 5px;
+      font-weight: bold;
+      text-transform: capitalize;
+      font-size: 1rem;
+    }
+  }
+}
+
+.form-inputs-width-3 {
+  .input-container {
+    width: calc(100% / 3 - 20px);
+  }
+
+  .input-container-half {
+    width: calc(100% / 2 - 20px);
+  }
+
+  .input-container-quarter {
+    width: calc(100% / 4 - 20px);
+  }
+
+  .button {
+    button {
+      width: fit-content;
+    }
+  }
+}
+
+.buttons {
+  width: 100%;
+
+  button {
+    border-radius: 7px;
+    font-weight: 600;
+    font-family: inherit;
+    text-transform: capitalize;
+    font-size: 1rem;
+    background-color: var(--secondary-color);
+    padding: 5px 10px;
+    color: var(--mid-color-1);
+    outline: none;
+    border: none;
+    cursor: pointer;
+  }
+}
+
+.confirm-modal {
+  .buttons {
+    width: 100%;
+
+    button {
+      width: calc(100% / 2 - 10px);
+    }
+
+    .cancel {
+      background-color: transparent;
+      border: 1px solid var(--secondary-color);
+      color: var(--secondary-color);
+    }
+  }
+}
+
+.w-5 {
+  td {
+    width: calc(100% / 5);
+  }
+}
+
+table {
+  .icon {
+    width: 25px;
+    height: 25px;
+    margin: 0 auto;
+    background: #d3d3d3;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: 0.3s;
+
+    i {
+      display: inline-block;
+      transform: translateY(2px);
+    }
+  }
+
+  .approve {
+    &:hover {
+      background: #00a65a !important;
+
+      i {
+        color: #fff !important;
+      }
+    }
+  }
+
+  .reject {
+    &:hover {
+      background: #dd4b39 !important;
+
+      i {
+        color: #fff !important;
+      }
+    }
+  }
+}
+
+.tr-width-10 {
+  td {
+    width: calc(100% / 10) !important;
+  }
+}
+
+.indivdual-loan-product-heading {
+  margin-top: 18px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid lightgray;
+}
+
+.logbook-loan-product-heading {
+  margin-top: 18px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid lightgray;
+}
+
+.checkoff-loan-product-heading {
+  margin-top: 18px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid lightgray;
+}
+
+.simple-loan-product-heading {
+  margin-top: 18px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid lightgray;
+}
+
+.titledeed-loan-product-heading {
+  margin-top: 18px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid lightgray;
+}

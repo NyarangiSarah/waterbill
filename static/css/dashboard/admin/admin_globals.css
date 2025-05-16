@@ -1,0 +1,169 @@
+.content-container {
+  width: 40% !important;
+}
+
+form {
+  margin-bottom: 10px;
+}
+form .input-container,
+form .input-container-half,
+form .input-container-quarter {
+  margin: 10px 0;
+}
+form .input-container label,
+form .input-container-half label,
+form .input-container-quarter label {
+  font-size: 0.8rem;
+  color: var(--dull-black);
+}
+form .input-container select,
+form .input-container input,
+form .input-container-half select,
+form .input-container-half input,
+form .input-container-quarter select,
+form .input-container-quarter input {
+  width: 100%;
+  height: 40px;
+  border-radius: 5px;
+  outline: none;
+  border: 1px solid #ccc;
+  padding: 0 10px;
+  font-family: inherit;
+}
+form .input-container select:focus,
+form .input-container input:focus,
+form .input-container-half select:focus,
+form .input-container-half input:focus,
+form .input-container-quarter select:focus,
+form .input-container-quarter input:focus {
+  border: 1px solid var(--secondary-color);
+}
+form .input-container select,
+form .input-container-half select,
+form .input-container-quarter select {
+  background: transparent;
+}
+form .button button {
+  border-radius: 5px;
+  font-weight: bold;
+  text-transform: capitalize;
+  font-size: 1rem;
+}
+
+.form-inputs-width-3 .input-container {
+  width: calc(33.3333333333% - 20px);
+}
+.form-inputs-width-3 .input-container-half {
+  width: calc(50% - 20px);
+}
+.form-inputs-width-3 .input-container-quarter {
+  width: calc(25% - 20px);
+}
+.form-inputs-width-3 .button button {
+  width: -moz-fit-content;
+  width: fit-content;
+}
+
+.buttons {
+  width: 100%;
+}
+.buttons button {
+  border-radius: 7px;
+  font-weight: 600;
+  font-family: inherit;
+  text-transform: capitalize;
+  font-size: 1rem;
+  background-color: var(--secondary-color);
+  padding: 5px 10px;
+  color: var(--mid-color-1);
+  outline: none;
+  border: none;
+  cursor: pointer;
+}
+
+.confirm-modal .buttons {
+  width: 100%;
+}
+.confirm-modal .buttons button {
+  width: calc(50% - 10px);
+}
+.confirm-modal .buttons .cancel {
+  background-color: transparent;
+  border: 1px solid var(--secondary-color);
+  color: var(--secondary-color);
+}
+
+.w-5 td {
+  width: 20%;
+}
+
+table .icon {
+  width: 25px;
+  height: 25px;
+  margin: 0 auto;
+  background: #d3d3d3;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: 0.3s;
+}
+table .icon i {
+  display: inline-block;
+  transform: translateY(2px);
+}
+table .approve:hover {
+  background: #00a65a !important;
+}
+table .approve:hover i {
+  color: #fff !important;
+}
+table .reject:hover {
+  background: #dd4b39 !important;
+}
+table .reject:hover i {
+  color: #fff !important;
+}
+
+.tr-width-10 td {
+  width: 10% !important;
+}
+
+.indivdual-loan-product-heading {
+  margin-top: 18px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid lightgray;
+}
+
+.logbook-loan-product-heading {
+  margin-top: 18px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid lightgray;
+}
+
+.checkoff-loan-product-heading {
+  margin-top: 18px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid lightgray;
+}
+
+.simple-loan-product-heading {
+  margin-top: 18px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid lightgray;
+}
+
+.titledeed-loan-product-heading {
+  margin-top: 18px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid lightgray;
+}
+
+/*# sourceMappingURL=admin_globals.css.map */

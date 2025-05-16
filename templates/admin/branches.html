@@ -1,0 +1,713 @@
+{% extends '/admin/base.html' %} {% block title %} {{ companies.initials if companies else 'SYSTEM' }} branches {% endblock
+%} {% block styles %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/dashboard/admin/branches.css') }}"
+/>
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/dashboard/admin/admin_globals.css') }}"
+/>
+{% endblock %}
+
+<!-- Permissions start -->
+{% set user_permissions = current_user.permissions %} {% set
+can_update_branches_clusters = user_permissions and
+user_permissions.branches_clusters %} {% set
+  can_update_user_group = user_permissions and user_permissions.update_user_group
+  %}
+<!-- Permissions end -->
+
+{% block content %} {% if can_update_branches_clusters %}
+<!-- New branch modal -->
+<div
+  class="modal flex-col-center vert-hor-center modal-hidden"
+  id="new-branch-modal"
+>
+  <div
+    class="overlay"
+    onclick="toggleModalVisibility('new-branch-modal');"
+  ></div>
+  <div
+    class="close-button flex-col-center vert-hor-center"
+    onclick="toggleModalVisibility('new-branch-modal');"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+  <div class="content-container" style="width: 70% !important">
+    <p class="fs-1-3">
+      Create new branch
+      <span class="fs-0-8 dull-black"
+        ><br />(This is the individual {{ companies.initials if companies else 'SYSTEM' }} branches)</span
+      >
+    </p>
+
+    <div>
+      <form method="post" id="new-branch-form" class="form-inputs-width-3">
+        <div class="flex-row-space-between">
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-name">Branch name</label>
+            <input type="text" name="name" id="branch-creation-name" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-cluster">Cluster</label>
+            <select name="cluster_id" id="branch-creation-cluster">
+              <option value="" selected>-- Select cluster here</option>
+              {% for cluster in clusters %}
+              <option value="{{ cluster.id }}">{{ cluster.name }}</option>
+              {% endfor %}
+            </select>
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-location">Location (Optional)</label>
+            <input type="text" name="location" id="branch-creation-location" />
+            <p class="error-txt hide"></p>
+          </div>
+        </div>
+        <div class="flex-row-space-between">
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-county">County</label>
+            <input type="text" name="county" id="branch-creation-county" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-town">Town</label>
+            <input type="text" name="town" id="branch-creation-town" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-building">Building name</label>
+            <input type="text" name="building" id="branch-creation-building" />
+            <p class="error-txt hide"></p>
+          </div>
+        </div>
+        <div class="flex-row-space-between">
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-floor-no">Floor NO.</label>
+            <input type="text" name="floor_no" id="branch-creation-floor-no" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-office-no">Office No.</label>
+            <input type="text" name="office_no" id="branch-office-no" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-bm">Branch manager</label>
+            <input type="text" name="bm" id="bm" />
+            <p class="error-txt hide"></p>
+          </div>
+        </div>
+
+        <div class="flex-row-space-between">
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-bm_tel">Branch manager Phone. NO</label>
+            <input type="text" name="phone" id="phone" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-bm_tel">Branch manager Email</label>
+            <input type="text" name="bm_email" id="bm_email" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center"></div>
+        </div>
+        <div class="button flex-row-right">
+          <button type="button" onclick="createBranch(this);">
+            Create branch
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit branch modal -->
+<div
+  class="modal flex-col-center vert-hor-center modal-hidden"
+  id="edit-branch-modal"
+>
+  <div
+    class="overlay"
+    onclick="toggleModalVisibility('edit-branch-modal');"
+  ></div>
+  <div
+    class="close-button flex-col-center vert-hor-center"
+    onclick="toggleModalVisibility('edit-branch-modal');"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+  <div class="content-container" style="width: 70% !important">
+    <p class="fs-1-3">
+      Update branch: <span class="branch-heading-name"></span>
+      <span class="fs-0-8 dull-black"
+        ><br />(This is the individual {{ companies.initials if companies else 'SYSTEM' }} branches)</span
+      >
+    </p>
+
+    <div>
+      <form method="post" id="edit-branch-form" class="form-inputs-width-3">
+        <input type="hidden" name="id" />
+        <div class="flex-row-space-between">
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-name">Branch name</label>
+            <input type="text" name="name" id="branch-creation-name" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-cluster">Cluster</label>
+            <select name="cluster_id" id="branch-creation-cluster">
+              <option value="" selected>-- Select cluster here</option>
+              {% for cluster in clusters %}
+              <option value="{{ cluster.id }}">{{ cluster.name }}</option>
+              {% endfor %}
+            </select>
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-location">Location (Optional)</label>
+            <input type="text" name="location" id="branch-creation-location" />
+            <p class="error-txt hide"></p>
+          </div>
+        </div>
+        <div class="flex-row-space-between">
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-county">County</label>
+            <input type="text" name="county" id="branch-creation-county" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-town">Town</label>
+            <input type="text" name="town" id="branch-creation-town" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-building">Building name</label>
+            <input type="text" name="building" id="branch-creation-building" />
+            <p class="error-txt hide"></p>
+          </div>
+        </div>
+        <div class="flex-row-space-between">
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-floor-no">Floor NO.</label>
+            <input type="text" name="floor_no" id="branch-creation-floor-no" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-office-no">Office No.</label>
+            <input type="text" name="office_no" id="branch-office-no" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-bm">Branch manager</label>
+            <input type="text" name="bm" id="bm" />
+            <p class="error-txt hide"></p>
+          </div>
+        </div>
+
+        <div class="flex-row-space-between">
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-bm_tel">Branch manager Phone. NO</label>
+            <input type="text" name="phone" id="phone" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label for="branch-creation-bm_tel">Branch manager Email</label>
+            <input type="text" name="bm_email" id="bm_email" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center"></div>
+        </div>
+        <div class="button flex-row-right">
+          <button type="button" onclick="editBranch(this);">Edit branch</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Cluster modal -->
+<div
+  class="modal flex-col-center vert-hor-center modal-hidden"
+  id="new-clusters-modal"
+>
+  <div
+    class="overlay"
+    onclick="toggleModalVisibility('new-clusters-modal');"
+  ></div>
+  <div
+    class="close-button flex-col-center vert-hor-center"
+    onclick="toggleModalVisibility('new-clusters-modal');"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+  <div class="content-container" style="width: 70% !important">
+    <p class="fs-1-3">
+      Create new clusters
+      <span class="fs-0-8 dull-black"
+        ><br />(This is a collection of different branches)</span
+      >
+    </p>
+
+    <div>
+      <form method="post" id="new-cluster-form" class="form-inputs-width-3">
+        <div class="flex-row-space-between">
+          <div class="input-container flex-col-center">
+            <label for="">Cluster name</label>
+            <input type="text" name="name" />
+            <p class="error-txt hide"></p>
+          </div>
+          <!-- <div class="input-container flex-col-center">
+            <label for="">County</label>
+            <input type="text" name="county" />
+            <p class="error-txt hide"></p>
+          </div> -->
+          <div class="input-container flex-col-center">
+            <label>Cluster Manager Name</label>
+            <input type="text" name="cm_name" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label>Cluster Manager Tel. NO</label>
+            <input type="text" name="phone" class="phone" />
+            <p class="error-txt hide"></p>
+          </div>
+        </div>
+
+        <div class="flex-row-space-between">
+          <div class="input-container flex-col-center">
+            <label>Cluster Manager Email</label>
+            <input type="text" name="cm_email" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center"></div>
+          <div class="input-container flex-col-center"></div>
+        </div>
+        <div class="button flex-row-right">
+          <button type="button" onclick="createCluster(this);">
+            Create cluster
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit cluster modal -->
+<div
+  class="modal flex-col-center vert-hor-center modal-hidden"
+  id="edit-clusters-modal"
+>
+  <div
+    class="overlay"
+    onclick="toggleModalVisibility('edit-clusters-modal');"
+  ></div>
+  <div
+    class="close-button flex-col-center vert-hor-center"
+    onclick="toggleModalVisibility('edit-clusters-modal');"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+  <div class="content-container" style="width: 70% !important">
+    <p class="fs-1-3">
+      Update cluster: <span class="cluster-heading-name"></span>
+      <span class="fs-0-8 dull-black"
+        ><br />(This is a collection of different branches)</span
+      >
+    </p>
+
+    <div>
+      <form method="post" id="edit-cluster-form" class="form-inputs-width-3">
+        <input type="hidden" name="id" />
+        <div class="flex-row-space-between">
+          <div class="input-container flex-col-center">
+            <label for="">Cluster name</label>
+            <input type="text" name="name" />
+            <p class="error-txt hide"></p>
+          </div>
+          <!-- <div class="input-container flex-col-center">
+            <label for="">County</label>
+            <input type="text" name="county" />
+            <p class="error-txt hide"></p>
+          </div> -->
+          <div class="input-container flex-col-center">
+            <label>Cluster Manager Name</label>
+            <input type="text" name="cm_name" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center">
+            <label>Cluster Manager Tel. NO</label>
+            <input type="text" name="phone" class="phone" />
+            <p class="error-txt hide"></p>
+          </div>
+        </div>
+
+        <div class="flex-row-space-between">
+          <div class="input-container flex-col-center">
+            <label>Cluster Manager Email</label>
+            <input type="text" name="cm_email" />
+            <p class="error-txt hide"></p>
+          </div>
+          <div class="input-container flex-col-center"></div>
+          <div class="input-container flex-col-center"></div>
+        </div>
+        <div class="button flex-row-right">
+          <button type="button" onclick="updateCluster(this);">
+            Update cluster
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Horizontal navigation -->
+<nav
+  class="horizontal-links flex-row-left"
+  style="margin-top: -30px; margin-bottom: 20px"
+>
+  <div class="link active" id="branches-link">
+    <a href="#branches">
+      <p>Branches</p>
+    </a>
+  </div>
+  <div class="link" id="clusters-link">
+    <a href="#clusters">
+      <p>Clusters</p>
+    </a>
+  </div>
+  {% if can_update_branches_clusters %}
+  <div class="link" id="data-capping-link">
+    <a href="#data-capping">
+      <p>IDR Range Settings</p>
+    </a>
+  </div>
+  {% endif %}
+</nav>
+
+<div class="tab-sections">
+  <div id="branches">
+    <div
+      class="flex-row-space-between vert-hor-center"
+      style="margin-top: -10px"
+    >
+      <p class="bold fs-1-2">{{ companies.initials if companies else 'SYSTEM' }} branches</p>
+      {% if can_update_branches_clusters %}
+      <div
+        class="add-button flex-row-right vert-hor-center"
+        onclick="toggleModalVisibility('new-branch-modal');"
+      >
+        <p class="marg-lr-5 semi-bold">Add new branch</p>
+        <div class="icon flex-row-center vert-hor-center">
+          <i class="fi fi-rs-plus"></i>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div id="branches-info-container">
+      {% if not branches %} {% set info_text = 'No Branches found.' %} {%
+      include '/components/info.html' %} {% endif %}
+    </div>
+
+    <div class="list {% if not branches %} hide {% endif %}">
+      <table style="border-spacing: 0 3px">
+        <thead>
+          <tr class="sticky" style="top: 55px; background: white">
+            <td>Branch name</td>
+            <td>Cluster</td>
+            <td>County</td>
+            <td>Groups</td>
+            <td>Town</td>
+            <td>Building name</td>
+            <td>Floor NO.</td>
+            <td>Office NO.</td>
+            <td>BM</td>
+            <td>BM Phone</td>
+            <td>BM Email</td>
+            <td>Edit</td>
+            <td>Delete</td>
+          </tr>
+        </thead>
+        <tbody class="w-6 td-height-37">
+          {% for branch in branches %}
+          <tr
+            class="bordered tr-width-10"
+            data-id="{{ branch.id }}"
+            data-name="{{ branch.name }}"
+            data-location="{{ branch.location }}"
+            data-office_no="{{ branch.office_no }}"
+            data-cluster="{{ branch.cluster.id }}"
+            data-cluster_name="{{ branch.cluster.name }}"
+            data-county="{{ branch.county }}"
+            data-town="{{ branch.town }}"
+            data-building_name="{{ branch.building_name }}"
+            data-floor_no="{{ branch.floor_no }}"
+            data-bm="{{branch.branch_manager_name}}"
+            data-bm_phone="{{branch.branch_manager_phone}}"
+            data-bm_email="{{branch.branch_manager_email}}"
+          >
+            <td>{{ branch.name|title }}</td>
+            <!-- <td>{{ branch.location|title }}</td> -->
+            <td>{{ branch.cluster.name|title }}</td>
+            <td>{{ branch.county|title }}</td>
+            <td>{{ branch.groups|length }}</td>
+            <td>{{ branch.town|title if branch.town|title else '-' }}</td>
+            <td>
+              {{ branch.building_name|title if branch.building_name else '-' }}
+            </td>
+            <td>{{ branch.floor_no if branch.floor_no else '-' }}</td>
+            <td>{{ branch.office_no if branch.office_no else '-' }}</td>
+            <td>
+              {{ branch.branch_manager_name|title if branch.branch_manager_name
+              else '-' }}
+            </td>
+            <td>
+              {{ branch.branch_manager_phone if branch.branch_manager_phone else
+              '-' }}
+            </td>
+            <td>
+              {{ branch.branch_manager_email|lower if
+              branch.branch_manager_email else '-' }}
+            </td>
+            <td>
+              {% if can_update_branches_clusters %}
+              <div class="icon approve" onclick="openEditBranch(this);">
+                <i class="fi fi-rs-edit"></i>
+              </div>
+              {% else %}-{% endif %}
+            </td>
+            <td>
+              {% if branch.groups|length < 1 and can_update_branches_clusters %}
+              <div class="icon reject" onclick="deleteBranch(this);">
+                <i class="fi fi-rs-trash"></i>
+              </div>
+              {% else %} - {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="clusters" class="hide">
+    <div
+      class="flex-row-space-between vert-hor-center"
+      style="margin-top: -10px"
+    >
+      <p class="bold fs-1-2">{{ companies.initials if companies else 'SYSTEM' }} Clusters</p>
+      {% if can_update_branches_clusters %}
+      <div
+        class="add-button flex-row-right vert-hor-center"
+        onclick="toggleModalVisibility('new-clusters-modal');"
+      >
+        <p class="marg-lr-5 semi-bold">Add new cluster</p>
+        <div class="icon flex-row-center vert-hor-center">
+          <i class="fi fi-rs-plus"></i>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div id="clusters-info-container">
+      {% if not clusters %} {% set info_text = 'No clusters found.' %} {%
+      include '/components/info.html' %} {% endif %}
+    </div>
+
+    <div class="list {% if not clusters %} hide {% endif %}">
+      <table style="border-spacing: 0 3px">
+        <thead>
+          <tr class="sticky" style="top: 63px; background: white">
+            <td>Cluster Name</td>
+            <td>Branches</td>
+            <td>CM Name</td>
+            <td>CM Phone</td>
+            <td>CM Email</td>
+            <td>Edit</td>
+            <td>Delete</td>
+          </tr>
+        </thead>
+        <tbody class="w-5 td-height-37">
+          {% for cluster in clusters %}
+          <tr
+            class="bordered"
+            data-id="{{ cluster.id }}"
+            data-name="{{ cluster.name }}"
+            data-cm_name="{{ cluster.cluster_manager_name }}"
+            data-phone="{{ cluster.cluster_manager_phone }}"
+            data-cm_email="{{ cluster.cluster_manager_email }}"
+          >
+            <td>{{ cluster.name|title }}</td>
+            <td>{{ cluster.branches|length }}</td>
+            <td>
+              {{ cluster.cluster_manager_name|title if
+              cluster.cluster_manager_name else '-' }}
+            </td>
+            <td>
+              {{ cluster.cluster_manager_phone if cluster.cluster_manager_phone
+              else '-' }}
+            </td>
+            <td>
+              {{ cluster.cluster_manager_email|lower if
+              cluster.cluster_manager_email else '-' }}
+            </td>
+            <td>
+              {% if can_update_branches_clusters %}
+              <div class="icon approve" onclick="openEditCluster(this)">
+                <i class="fi fi-rs-edit"></i>
+              </div>
+              {% else %}-{% endif %}
+            </td>
+            <td>
+              {% if cluster.branches|length < 1 and can_update_branches_clusters
+              %}
+              <div class="icon reject" onclick="removeTrEntry(this)">
+                <i class="fi fi-rs-trash"></i>
+              </div>
+              {% else %} - {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div id="data-capping" class="hide">
+    <div
+      class="flex-row-space-between vert-hor-center"
+      style="margin-top: -10px"
+    >
+      <p class="bold fs-1-2">{{ companies.initials if companies else 'SYSTEM' }} IDR Range Settings</p>
+      
+    </div>
+
+    <div id="branches-info-container">
+      {% if not branches %} {% set info_text = 'No Branches found.' %} {%
+      include '/components/info.html' %} {% endif %}
+    </div>
+
+    <div class="list {% if not branches %} hide {% endif %}">
+      <table style="border-spacing: 0 3px">
+        <thead>
+          <tr class="sticky" style="top: 55px; background: white">
+            <td>Branch name</td>
+            <!-- <td>Cluster</td> -->
+            <!-- <td>County</td>
+            <td>Groups</td>
+            <td>Town</td>
+            <td>Building name</td>
+            <td>Floor NO.</td>
+            <td>Office NO.</td> -->
+            <td>BM</td>
+            <td>BM Phone</td>
+            <td>BM Email</td>
+            <!-- <td>Edit</td>
+            <td>Delete</td> -->
+            <td>(From Date) to Today</td>
+            <td>Save</td>
+            <td>Remove Capping</td>
+          </tr>
+        </thead>
+        <tbody class="w-6 td-height-37">
+          {% for branch in branches %}
+          <tr
+            class="bordered tr-width-10"
+            data-id="{{ branch.id }}"
+            data-name="{{ branch.name }}"
+            data-location="{{ branch.location }}"
+            data-office_no="{{ branch.office_no }}"
+            data-cluster="{{ branch.cluster.id }}"
+            data-cluster_name="{{ branch.cluster.name }}"
+            data-county="{{ branch.county }}"
+            data-town="{{ branch.town }}"
+            data-building_name="{{ branch.building_name }}"
+            data-floor_no="{{ branch.floor_no }}"
+            data-bm="{{branch.branch_manager_name}}"
+            data-bm_phone="{{branch.branch_manager_phone}}"
+            data-bm_email="{{branch.branch_manager_email}}"
+          >
+            <td>{{ branch.name|title }}</td>
+            <!-- <td>{{ branch.location|title }}</td> -->
+            <!-- <td>{{ branch.cluster.name|title }}</td> -->
+            <!-- <td>{{ branch.county|title }}</td>
+            <td>{{ branch.groups|length }}</td>
+            <td>{{ branch.town|title if branch.town|title else '-' }}</td>
+            <td>
+              {{ branch.building_name|title if branch.building_name else '-' }}
+            </td>
+            <td>{{ branch.floor_no if branch.floor_no else '-' }}</td>
+            <td>{{ branch.office_no if branch.office_no else '-' }}</td> -->
+            <td>
+              {{ branch.branch_manager_name|title if branch.branch_manager_name
+              else '-' }}
+            </td>
+            <td>
+              {{ branch.branch_manager_phone if branch.branch_manager_phone else
+              '-' }}
+            </td>
+            <td>
+              {{ branch.branch_manager_email|lower if
+              branch.branch_manager_email else '-' }}
+            </td>
+            <!-- <td>
+              {% if can_update_branches_clusters %}
+              <div class="icon approve" onclick="openEditBranch(this);">
+                <i class="fi fi-rs-edit"></i>
+              </div>
+              {% else %}-{% endif %}
+            </td>
+            <td>
+              {% if branch.groups|length < 1 and can_update_branches_clusters %}
+              <div class="icon reject" onclick="deleteBranch(this);">
+                <i class="fi fi-rs-trash"></i>
+              </div>
+              {% else %} - {% endif %}
+            </td> -->
+            <td>
+              <input 
+                  type="date" 
+                  name="from_date" 
+                  value="{{ branch.data_capping_from if branch.data_capping_from else '' }}"
+                  {% if branch.data_capping_from %}
+                  title="Current capping date: {{ branch.data_capping_from }}"
+                  {% endif %}
+              />
+            </td>
+            <td>
+              {% if can_update_branches_clusters %}
+              <div class="icon approve" onclick="SaveDataCapping(this);">
+                <i class="fi fi-rs-disk"></i>
+              </div>
+              {% else %}-{% endif %}
+            </td>
+            <td>
+              {% if can_update_branches_clusters %}
+              <div class="icon reject" onclick="RemoveDataCapping(this);">
+                <i class="fi fi-rs-trash"></i>
+              </div>
+              {% else %}-{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %} {% block scripts %}
+<script
+  src="{{ url_for('static', filename='js/admin/clusters.js') }}"
+  async
+  defer
+></script>
+<script
+  src="{{ url_for('static', filename='js/admin/branches.js') }}"
+  async
+  defer
+></script>
+{% endblock %}

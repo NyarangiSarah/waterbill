@@ -1,0 +1,201 @@
+table.design-1 {
+  border-collapse: collapse;
+  width: 100%;
+  border-spacing: 0;
+  font-size: 14px;
+  table-layout: fixed;
+}
+table.design-1 thead {
+  font-size: 1rem;
+  color: var(--dull-black);
+}
+table.design-1 tr {
+  height: 37px;
+}
+table.design-1 tr td {
+  padding: 0 10px;
+  position: relative;
+}
+table.design-1 tr .pad-l-r-5 {
+  padding: 0 5px;
+}
+table.design-1 tr .action-buttons {
+  text-align: right;
+}
+table.design-1 tr .action-buttons span {
+  display: inline-block;
+  background-color: rgb(191, 191, 255);
+  padding: 4px 10px;
+  border-radius: 5px;
+  color: var(--mid-color-2);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+table.design-1 tr .action-buttons span i {
+  display: inline-block;
+  transform: translateY(2px);
+}
+table.design-1 tr .action-buttons span {
+  background-color: #d8e0ff;
+  color: #3355ff;
+  font-weight: 600;
+  transition: 0.3s;
+}
+table.design-1 tr .action-buttons span:hover {
+  background-color: rgb(212, 212, 255);
+  color: var(--pure-blue);
+}
+table.design-1 tr .action-buttons span.edit {
+  background-color: rgb(255, 236, 201);
+  color: #dd9b00;
+}
+table.design-1 tr .action-buttons span.edit:hover {
+  background-color: rgb(255, 230, 184);
+  color: #b98200;
+}
+table.design-1 tr .action-buttons span.delete {
+  background-color: rgb(255, 226, 226);
+  color: #ff0000;
+}
+table.design-1 tr .action-buttons span.delete:hover {
+  background-color: rgb(255, 211, 211);
+  color: #da0000;
+}
+table.design-1 tbody tr {
+  font-size: 0.8rem;
+}
+table.design-1 tbody tr:nth-child(odd) {
+  background-color: hsl(0, 0%, 100%);
+}
+table.design-1 tbody tr:nth-child(even) {
+  background-color: rgb(246, 247, 255);
+}
+table.design-1 tbody .tbl-footer {
+  border-top: 1px solid rgb(216, 216, 216);
+  border-bottom: 1px solid rgb(216, 216, 216);
+  background-color: transparent !important;
+  font-size: 1rem;
+  color: var(--dull-black);
+  font-weight: normal;
+}
+
+table.design-2 {
+  border-collapse: collapse;
+  width: 100%;
+  border-spacing: 0;
+  font-size: 14px;
+  table-layout: fixed;
+}
+table.design-2 thead {
+  font-size: 1rem;
+  color: var(--dull-black);
+}
+table.design-2 tr {
+  height: 37px;
+  position: relative;
+}
+table.design-2 tr td {
+  padding: 0 10px;
+}
+table.design-2 tr .action-buttons {
+  text-align: center;
+}
+table.design-2 tr .action-buttons span {
+  display: inline-block;
+  background-color: rgb(109, 109, 255);
+  padding: 4px 10px;
+  border-radius: 5px;
+  color: var(--mid-color-1);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+table.design-2 tr .action-buttons span i {
+  display: inline-block;
+  transform: translateY(2px);
+  margin-right: 5px;
+}
+table.design-2 tr .action-buttons span {
+  background-color: #d8e0ff;
+  color: #3355ff;
+  font-weight: 600;
+  transition: 0.3s;
+}
+table.design-2 tr .action-buttons span:hover {
+  background-color: rgb(212, 212, 255);
+  color: var(--pure-blue);
+}
+table.design-2 tr .action-buttons span.edit {
+  background-color: rgb(255, 236, 201);
+  color: #dd9b00;
+}
+table.design-2 tr .action-buttons span.edit:hover {
+  background-color: rgb(255, 230, 184);
+  color: #b98200;
+}
+table.design-2 tr .action-buttons span.delete {
+  background-color: rgb(255, 226, 226);
+  color: #ff0000;
+}
+table.design-2 tr .action-buttons span.delete:hover {
+  background-color: rgb(255, 211, 211);
+  color: #da0000;
+}
+table.design-2 tbody tr {
+  font-size: 0.8rem;
+  background-color: #ffffff;
+  border-bottom: 1px solid rgb(201, 201, 201);
+}
+table.design-2 tbody .tbl-footer {
+  border-top: 1px solid rgb(216, 216, 216);
+  background-color: transparent !important;
+  font-size: 1rem;
+  color: var(--dull-black);
+  font-weight: normal;
+}
+
+table.design-1 .green,
+table.design-2 .green {
+  background-color: #c4ffc4;
+  color: rgb(0, 146, 0);
+}
+table.design-1 .amber,
+table.design-2 .amber {
+  background-color: rgb(255, 229, 180);
+  color: #b46600;
+}
+table.design-1 .red,
+table.design-2 .red {
+  background-color: #ffe1e1;
+  color: rgb(190, 0, 0);
+}
+table.design-1 .green,
+table.design-1 .amber,
+table.design-1 .red,
+table.design-2 .green,
+table.design-2 .amber,
+table.design-2 .red {
+  font-weight: bold;
+}
+table.design-1 .green i,
+table.design-1 .amber i,
+table.design-1 .red i,
+table.design-2 .green i,
+table.design-2 .amber i,
+table.design-2 .red i {
+  display: inline-block;
+  transform: translateY(2px);
+}
+
+.with-border-bottom {
+  border-bottom: 1px solid rgb(201, 201, 201);
+}
+
+.with-border-lr {
+  border-left: 1px solid rgb(201, 201, 201);
+  border-right: 1px solid rgb(201, 201, 201);
+}
+
+.with-border-tb {
+  border-top: 1px solid rgb(201, 201, 201);
+  border-bottom: 1px solid rgb(201, 201, 201);
+}/*# sourceMappingURL=design_1.css.map */

@@ -1,0 +1,231 @@
+{% extends '/admin/base.html' %} {% block title %} {{ companies.initials if companies else 'SYSTEM' }} Settings {% endblock
+    %} {% block styles %}
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/dashboard/admin/company.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/dashboard/admin/admin_globals.css') }}"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/image_source_dialog.css') }}">
+    {% endblock %}
+    
+    <!-- Permissions start -->
+    {% set user_permissions = current_user.permissions %} {% set
+    can_update_system = user_permissions and
+    user_permissions.system_settings %}
+    <!-- Permissions end -->
+    
+    {% block content %} {% if can_update_system %}
+    
+    
+    <!-- Horizontal navigation -->
+    <nav
+      class="horizontal-links flex-row-left"
+      style="margin-top: -30px; margin-bottom: 20px"
+    >
+      <div class="link active" id="profile-link">
+        <a href="#profile">
+           <p> <i class="fi fi-rs-building"> </i> Profile</p>
+        </a>
+      </div>
+      <div class="link" id="details-link">
+        <a href="#details">
+          <p> <i class="fi fi-rs-file-circle-info"> </i> Details</p>
+        </a>
+      </div>
+    </nav>
+    
+    <div class="tab-sections">
+      <div id="profile">
+        <div
+          class="flex-row-space-between vert-hor-center"
+          style="margin-top: -10px"
+        >
+          <p class="bold fs-1-2">{{ companies.initials if companies else 'SYSTEM' }} Profile</p>
+          
+        </div>
+    
+        <div id="branches-info-container">
+          {% if not companies %} {% set info_text = 'No Company settings found. Please start by setting Company Details in the next tab' %} {%
+          include '/components/info.html' %} {% endif %}
+        </div>
+    
+        <div class="company-profile">
+          <div id="company-profile" class="flex">
+            <!-- Profile Overview Section (Left) -->
+            <div class="profile-overview flex-col">
+              <div class="company-img-container">
+                <div class="company-img">
+                  <div class="image-display">
+                    {% if companies and companies.attachments and companies.attachments.company_logo %}
+                      <img src="{{ url_for('static', filename='uploads/' + companies.attachments.company_logo) }}" alt="Company Logo" />
+                    {% else %}
+                      <img src="{{ url_for('static', filename='images/your_logo.png') }}" alt="Company Logo">
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="edit-icon">
+                  <label class="file">
+                    <input type="file" 
+                           id="company_logo_upload" 
+                           name="company_logo_upload" 
+                           accept="image/*"
+                           style="display: none;" 
+                           onchange="return companyfileValidation(this);" />
+                    <i class="fi fi-rs-edit" onclick="showImageSourceDialog(event, 'company_logo_upload')"></i>
+                  </label>
+                </div>
+              </div>
+              
+              <hr>
+              <h2 class="company-name">{{ companies.name if companies else 'Company Name' }}</h2>
+              <div class="sub-header">
+                <span class="status">
+                    <i class="fi fi-rs-hexagon-check">Verified</i>
+                  {{ '-' }}
+                </span>
+              </div>
+              <hr>
+              <div class="buttons flex-col">
+                <button type="button" class="offset-icons" onclick="editProfile(this)">
+                    <i class="fi fi-rs-disk"></i>
+                    Save Profile Pic
+                </button>
+              </div>
+            </div>
+
+            <!-- Favicon Section (Right) -->
+            <div class="favicon-overview flex-col">
+              <div class="favicon-container">
+                <div class="favicon-img">
+                  <div class="image-display">
+                    {% if companies and companies.attachments and companies.attachments.favicon %}
+                      <img src="{{ url_for('static', filename='uploads/' + companies.attachments.favicon) }}" alt="Favicon" />
+                    {% else %}
+                      <img src="{{ url_for('static', filename='images/favicon/favicon.ico') }}" alt="Favicon">
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="edit-icon">
+                  <label class="file">
+                    <input type="file" 
+                           id="favicon_upload" 
+                           name="favicon_upload" 
+                           accept=".ico"
+                           style="display: none;" 
+                           onchange="return faviconValidation(this);" />
+                    <i class="fi fi-rs-edit" onclick="showImageSourceDialog(event, 'favicon_upload')"></i>
+                  </label>
+                </div>
+              </div>
+              <hr>
+              <h3>Website Favicon</h3>
+              <div class="sub-header">
+                <small class="text-muted">Recommended: 32x32px ICO file</small>
+              </div>
+              <hr>
+              <div class="buttons flex-col">
+                <button type="button" class="offset-icons" onclick="updateFavicon(this)">
+                  <i class="fi fi-rs-disk"></i>
+                  Save Favicon
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    
+      <div id="details" class="hide">
+        <div
+          class="flex-row-space-between vert-hor-center"
+          style="margin-top: -10px"
+        >
+          <p class="bold fs-1-2">{{ companies.initials if companies else 'SYSTEM' }} Company Settings</p>
+        </div>
+    
+        <!-- <div id="clusters-info-container">
+          {% if not clusters %} {% set info_text = 'No clusters found.' %} {%
+          include '/components/info.html' %} {% endif %}
+        </div> -->
+    
+        <!-- Company Details Section -->
+            <div class="company-details">
+                <form action="" method="POST" class="flex-col">
+                <div class="input-containers">
+                    <div class="input-fields flex wrap">
+                    <div class="field input-container">
+                        <label for="name">Company Name</label>
+                        <input type="text" name="name" id="name" value="{{ companies.name if companies else '' }}">
+                    </div>
+                    <div class="field input-container">
+                        <label for="initials">Company Initials</label>
+                        <input type="text" name="initials" id="initials" value="{{ companies.initials if companies else '' }}">
+                    </div>
+                    <div class="field input-container">
+                      <label for="motto">Company Motto/Slogan</label>
+                      <input type="text" name="motto" id="motto" value="{{ companies.motto if companies else '' }}">
+                    </div>
+                    <div class="field input-container">
+                      <label for="description">Company Description</label>
+                      <input type="text" name="description" id="description" value="{{ companies.description if companies else '' }}">
+                    </div>
+                    <div class="field input-container">
+                      <label for="email">Company Email</label>
+                      <input type="text" name="email" id="email" value="{{ companies.email if companies else '' }}">
+                    </div>
+                    <div class="field input-container">
+                      <label for="phone">Company Phone</label>
+                      <input type="number" name="phone" id="phone" value="{{ companies.phone if companies else '' }}">
+                    </div>
+                    <div class="field input-container">
+                      <label for="address">Company Address</label>
+                      <input type="text" name="address" id="address" value="{{ companies.address if companies else '' }}">
+                    </div>
+                    <div class="field input-container">
+                        <label for="manager_name">Manager Name</label>
+                        <input type="text" name="manager_name" id="manager_name" value="{{ companies.company_manager_name if companies else '' }}">
+                    </div>
+                    <div class="field input-container">
+                        <label for="manager_email">Manager Email</label>
+                        <input type="email" name="manager_email" id="manager_email" value="{{ companies.company_manager_email if companies else '' }}">
+                    </div>
+                    <div class="field input-container">
+                        <label for="manager_phone">Manager Phone</label>
+                        <input type="number" name="manager_phone" id="manager_phone" value="{{ companies.company_manager_phone if companies else '' }}">
+                    </div>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button type="button" class="offset-icons" onclick="editCompanyDetails(this)">
+                        <i class="fi fi-rs-disk"></i>
+                        Save Changes
+                    </button>
+                </div>
+                </form>
+            </div>
+      </div>
+    </div>
+
+    {% else %}
+
+    -
+
+    {% endif %}
+    
+    {% include '/macros/image_source_dialog.html' %}
+    {% endblock %} {% block scripts %}
+    <script
+      src="{{ url_for('static', filename='js/admin/clusters.js') }}"
+      async
+      defer
+    ></script>
+    <script
+      src="{{ url_for('static', filename='js/admin/company.js') }}"
+      async
+      defer
+    ></script>
+    {% endblock %}
+    

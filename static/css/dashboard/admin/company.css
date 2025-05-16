@@ -1,0 +1,181 @@
+.content-container {
+    width: 80% !important;
+  }
+  
+  form {
+    margin-bottom: 10px;
+  }
+  form .input-container {
+    margin: 10px 0;
+  }
+  form .input-container label {
+    font-size: 0.8rem;
+    color: var(--dull-black);
+  }
+  form .input-container select,
+  form .input-container input {
+    width: 100%;
+    height: 40px;
+    border-radius: 5px;
+    outline: none;
+    border: 1px solid #ccc;
+    padding: 0 10px;
+    font-family: inherit;
+  }
+  form .input-container select {
+    background: transparent;
+  }
+  form .button button {
+    border-radius: 5px;
+    font-weight: bold;
+    text-transform: capitalize;
+    font-size: 1rem;
+  }
+  
+  .w-5 td {
+    width: 20%;
+  }/*# sourceMappingURL=branches.css.map */
+
+  /* Company profile container */
+  #company-profile {
+    display: flex;
+    gap: 2rem;
+    width: 100%;
+    justify-content: center;
+    padding: 0 1rem; /* Reduced padding from 2rem to 1rem */
+  }
+
+  /* Left side - Profile Overview */
+  #company-profile .profile-overview {
+    flex: 1;
+    min-width: 300px;
+    max-width: 48%; /* Increased from 45% to 48% */
+    height: 100%;
+    padding: 20px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+
+  /* Right side - Favicon Overview */
+  #company-profile .favicon-overview {
+    flex: 1;
+    min-width: 300px;
+    max-width: 48%; /* Increased from 45% to 48% */
+    height: 100%;
+    padding: 20px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+
+  /* Common styles for both sections */
+  #company-profile .profile-overview hr,
+  #company-profile .favicon-overview hr {
+    width: 100%;
+    height: 1px;
+    margin: 15px 0;
+    border: none;
+    border-bottom: 1px solid rgb(201, 201, 201);
+  }
+
+  /* Favicon specific styles */
+  #company-profile .favicon-overview .favicon-container {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    margin: 0 auto;
+  }
+
+  #company-profile .favicon-overview .favicon-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid #eee;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #company-profile .favicon-overview .favicon-img img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+  }
+
+  /* Edit icon positioning for both sections */
+  .company-img-container, .favicon-container {
+    position: relative;
+  }
+
+  #company-profile .edit-icon {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    padding: 8px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    z-index: 10;
+  }
+
+  #company-profile .edit-icon i {
+    font-size: 16px;
+    color: #333;
+    display: block;
+  }
+
+  /* Container positioning */
+  .company-img-container, .favicon-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto;
+  }
+
+  .company-img, .favicon-img {
+    position: relative;
+  }
+
+  /* Image info display */
+  .image-info {
+    text-align: center;
+    margin-top: 10px;
+    color: #666;
+  }
+
+  /* Maintain existing company logo styles */
+  #company-profile .profile-overview .company-img {
+    width: 200px;
+    height: 200px;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  #company-profile .profile-overview .company-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Add media queries for responsiveness */
+  @media screen and (max-width: 1200px) {
+    #company-profile .profile-overview,
+    #company-profile .favicon-overview {
+        max-width: 48%; /* Slightly larger on smaller screens */
+    }
+  }
+
+  @media screen and (max-width: 768px) {
+    #company-profile {
+        flex-direction: column; /* Stack on mobile */
+        gap: 1rem;
+    }
+
+    #company-profile .profile-overview,
+    #company-profile .favicon-overview {
+        max-width: 100%; /* Full width on mobile */
+    }
+  }

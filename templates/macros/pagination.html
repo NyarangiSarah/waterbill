@@ -1,0 +1,25 @@
+{% macro render_pagination(pagination, endpoint=None) %}
+  {% if pagination and pagination.pages > 1 %}
+    <div class="pagination">
+      {% if pagination.has_prev %}
+        <a href="{{ url_for(endpoint or request.endpoint, page=pagination.prev_num) }}" class="prev">&laquo; Previous</a>
+      {% endif %}
+
+      {% for page in pagination.iter_pages() %}
+        {% if page %}
+          {% if page != pagination.page %}
+            <a href="{{ url_for(endpoint or request.endpoint, page=page) }}">{{ page }}</a>
+          {% else %}
+            <span class="current">{{ page }}</span>
+          {% endif %}
+        {% else %}
+          <span class="ellipsis">...</span>
+        {% endif %}
+      {% endfor %}
+
+      {% if pagination.has_next %}
+        <a href="{{ url_for(endpoint or request.endpoint, page=pagination.next_num) }}" class="next">Next &raquo;</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endmacro %} 

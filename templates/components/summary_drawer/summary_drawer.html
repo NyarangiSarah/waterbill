@@ -1,0 +1,26 @@
+<section id="summary-drawer" class="hidden">
+  <div class="summary-drawer-container">
+
+    <!-- Header -->
+    <div class="summary-drawer-header flex-row-space-between vert-hor-center">
+      <div class="summary-drawer-header-title" id="summary-drawer-header-title">
+        <p>Top loans summary</p>
+      </div>
+      <div class="summary-drawer-close flex-row-center vert-hor-center" onclick="toggleSummaryDrawerVisibility();">
+        <p>CLOSE</p>
+        <div class="icon flex-col-center vert-hor-center">
+          <i class="fi fi-rs-cross"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- <hr /> -->
+    {% include '/components/spinner.html' %}
+    <!-- Entries Begin here -->
+    <section id="summary-drawer-entries-sections">
+      {% include '/components/summary_drawer/groups.html' %}
+      {% include '/components/summary_drawer/members.html' %}
+
+    </section>
+  </div>
+</section>

@@ -1,0 +1,201 @@
+#exit-group-modal {
+  position: relative;
+  z-index: 9999;
+}
+
+#exit-group-modal section.member-exit-tab-sections #offset-collateral hr {
+  border: none;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+  margin-top: 30px;
+}
+#exit-group-modal section.member-exit-tab-sections #offset-collateral .active-loan-container {
+  min-height: 50px;
+  width: 100%;
+  background-color: var(--primary-color);
+  border-radius: 7px;
+  padding: 0 20px;
+}
+#exit-group-modal section.member-exit-tab-sections #offset-collateral .active-loan-container p {
+  margin: 0;
+  font-size: 0.8rem;
+}
+#exit-group-modal section.member-exit-tab-sections #offset-collateral .active-loan-container p:nth-child(1) {
+  color: var(--dull-black);
+  font-size: 0.7rem;
+}
+#exit-group-modal section.member-exit-tab-sections #offset-collateral .active-loan-container p:nth-child(2) {
+  font-weight: 600;
+  color: var(--secondary-color);
+}
+#exit-group-modal section.member-exit-tab-sections #offset-collateral .button button {
+  height: 35px !important;
+}
+#exit-group-modal section.member-exit-tab-sections #offset-collateral .error-txt i {
+  display: inline-block;
+  margin-right: 5px;
+  transform: translateY(2px);
+}
+#exit-group-modal section.member-exit-tab-sections #collateral-transfer .transfer-members .divider {
+  width: 33.3333333333%;
+  height: 300px;
+  position: relative;
+}
+#exit-group-modal section.member-exit-tab-sections #collateral-transfer .transfer-members .divider .line {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 100%;
+  height: 0.5px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+  border-style: dotted;
+}
+#exit-group-modal section.member-exit-tab-sections #collateral-transfer .transfer-members .divider .transfer-indicator {
+  display: inline-block;
+  background-color: var(--mid-color-1);
+  position: relative;
+  padding: 0 10px;
+  z-index: 1;
+}
+#exit-group-modal section.member-exit-tab-sections #collateral-transfer .transfer-members .divider form {
+  position: relative;
+  z-index: 1;
+  background-color: var(--mid-color-1);
+  padding: 0 5px;
+}
+#exit-group-modal section.member-exit-tab-sections #collateral-transfer .transfer-members .divider form input {
+  background-color: white;
+  height: 35px;
+  border-radius: 7px;
+  outline: none;
+  font-size: 0.8rem;
+  font-family: inherit;
+  padding: 0 10px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+#exit-group-modal section.member-exit-tab-sections #collateral-transfer .transfer-members .divider form .button button {
+  height: 35px !important;
+  border-radius: 7px;
+}
+#exit-group-modal section.member-exit-tab-sections #collateral-transfer .transfer-members .member-content p {
+  margin: 0;
+}
+#exit-group-modal section.member-exit-tab-sections #collateral-transfer .transfer-members .member-img {
+  position: relative;
+}
+#exit-group-modal section.member-exit-tab-sections #collateral-transfer .transfer-members .member-img .overlay::before {
+  content: "Click to select member";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--mid-color-1);
+  opacity: 0.7;
+  font-size: 0.8rem;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+#exit-group-modal section.member-exit-tab-sections #withdrawal .collateral-withdraw-container,
+#exit-group-modal section.member-exit-tab-sections #retire .collateral-withdraw-container {
+  width: 33.3333333333%;
+  height: 300px;
+  border-radius: 10px;
+  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.2);
+}
+#exit-group-modal section.member-exit-tab-sections #withdrawal .collateral-withdraw-container p,
+#exit-group-modal section.member-exit-tab-sections #retire .collateral-withdraw-container p {
+  margin: 0;
+  font-size: 0.8rem;
+}
+#exit-group-modal section.member-exit-tab-sections #withdrawal .collateral-withdraw-container .big,
+#exit-group-modal section.member-exit-tab-sections #retire .collateral-withdraw-container .big {
+  font-size: 2rem;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+#exit-group-modal section.member-exit-tab-sections #withdrawal .collateral-withdraw-container .button button,
+#exit-group-modal section.member-exit-tab-sections #retire .collateral-withdraw-container .button button {
+  height: 35px !important;
+}
+#exit-group-modal section.member-exit-tab-sections #withdrawal .collateral-withdraw-container .icon,
+#exit-group-modal section.member-exit-tab-sections #retire .collateral-withdraw-container .icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: rgb(211, 255, 211);
+  margin-bottom: 30px;
+}
+#exit-group-modal section.member-exit-tab-sections #withdrawal .collateral-withdraw-container .icon i,
+#exit-group-modal section.member-exit-tab-sections #retire .collateral-withdraw-container .icon i {
+  display: inline-block;
+  transform: translateY(2px);
+  font-size: 1.2rem;
+  color: rgb(0, 204, 0);
+}
+
+.member-search-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  font-size: 0.8rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 4;
+  transition: 0.3s;
+}
+.member-search-overlay .clickable-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--mid-color-2);
+  opacity: 0.7;
+  cursor: pointer;
+}
+.member-search-overlay .search-bar {
+  position: relative;
+  width: 70%;
+  margin: 0 auto;
+  z-index: 5;
+}
+.member-search-overlay .search-bar .search {
+  position: relative;
+}
+.member-search-overlay .search-bar .search input {
+  width: 100%;
+}
+.member-search-overlay .search-bar .search .search-icon {
+  position: absolute;
+  right: 0px;
+  background-color: transparent;
+}
+.member-search-overlay .search-bar .search .search-icon i {
+  color: var(--secondary-color);
+  font-size: 1rem;
+}
+.member-search-overlay .search-bar .search-results {
+  position: absolute;
+  width: 100% !important;
+  margin-top: 10px;
+}
+
+#collect-collateral-modal .button button {
+  border-radius: 7px;
+  width: calc(50% - 10px);
+  font-size: 1rem;
+}
+#collect-collateral-modal .button .cancel {
+  background-color: transparent;
+  border: 1px solid var(--secondary-color);
+  color: var(--secondary-color);
+}
+#collect-collateral-modal .button .cancel:hover {
+  background-color: var(--secondary-color);
+  color: white;
+}/*# sourceMappingURL=exit_group_modal.css.map */

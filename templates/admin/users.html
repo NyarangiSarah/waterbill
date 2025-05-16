@@ -1,0 +1,806 @@
+{% extends '/admin/base.html' %} {% block title %} System users - loan
+management system {% endblock %}
+
+<!-- Permissions start -->
+{% set user_permissions = current_user.permissions %} {% set can_create_users =
+user_permissions and user_permissions.create_users %} {% set
+can_update_user_group = user_permissions and user_permissions.update_user_group
+%}
+<!-- Permissions end -->
+
+{% block styles %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/dashboard/components/payment_resolve_overlay.css') }}"
+/>
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/dashboard/admin/users.css') }}"
+/>
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/dashboard/admin/admin_globals.css') }}"
+/>
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/dashboard/groups/new_group.css') }}"
+/>
+{% endblock %} {% block content %}
+<!-- Overlay indicator -->
+<div id="save-overlay" class="hide">
+  {% set main_txt = 'Creating new user' %} {% include
+  '/components/payment_resolve_overlay.html' %}
+</div>
+
+<!-- Horizontal navigation -->
+<nav
+  class="horizontal-links flex-row-left"
+  style="margin-top: -30px; margin-bottom: 20px"
+>
+  <div class="link active" id="all-users-link">
+    <a href="#all-users">
+      <p>All users</p>
+    </a>
+  </div>
+  <div class="link" id="user-groups-link">
+    <a href="#user-groups">
+      <p>User groups</p>
+    </a>
+  </div>
+  <div class="link" id="user-teams-link">
+    <a href="#user-teams">
+      <p>Teams</p>
+    </a>
+  </div>
+  {% if can_create_users %}
+  <div class="link" id="user-registration-link">
+    <a href="#user-registration">
+      <p>User registration form</p>
+    </a>
+  </div>
+  {% endif %}
+  <!-- <div class="link" id="verify-users-link">
+    <a href="#verify-users">
+      <p>Verify users</p>
+    </a>
+  </div> -->
+</nav>
+
+{% if can_update_user_group %}
+<!-- Edit user group modal -->
+<div
+  class="modal flex-col-center vert-hor-center modal-hidden"
+  id="edit-user-group-modal"
+>
+  <div
+    class="overlay"
+    onclick="toggleModalVisibility('edit-user-group-modal');"
+  ></div>
+  <div
+    class="close-button flex-col-center vert-hor-center"
+    onclick="toggleModalVisibility('edit-user-group-modal');"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+  <div class="content-container">
+    <p class="fs-1-3">
+      Edit user group - <span class="edit-group-display-name"></span>
+      <span class="fs-0-8 dull-black"
+        ><br />(This is the {{ companies.initials if companies else 'SYSTEM' }} user groups that all users must belong
+        to.)</span
+      >
+    </p>
+
+    <div>
+      <form method="post" id="edit-user-group-form">
+        <div class="input-container flex-col-center">
+          <label for="edit-user-group-name"
+            >User group name (eg, Cluster manager etc.)</label
+          >
+          <input
+            type="text"
+            name="edit-user-group-name"
+            id="edit-user-group-name"
+          />
+          <p class="error-txt hide"></p>
+        </div>
+        <div class="input-container flex-col-center">
+          <label for="edit-user-group-initials"
+            >User group initials (eg, CM, BM)</label
+          >
+          <input
+            type="text"
+            name="edit-user-group-initials"
+            id="edit-user-group-initials"
+          />
+          <p class="error-txt hide"></p>
+        </div>
+        <div class="button">
+          <button type="button" onclick="editUserGroup(this);">
+            Edit user group
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- New user group modal -->
+<div
+  class="modal flex-col-center vert-hor-center modal-hidden"
+  id="new-user-group-modal"
+>
+  <div
+    class="overlay"
+    onclick="toggleModalVisibility('new-user-group-modal');"
+  ></div>
+  <div
+    class="close-button flex-col-center vert-hor-center"
+    onclick="toggleModalVisibility('new-user-group-modal');"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+  <div class="content-container">
+    <p class="fs-1-3">
+      Create new user group
+      <span class="fs-0-8 dull-black"
+        ><br />(This is the {{ companies.initials if companies else 'SYSTEM' }} user groups that all users must belong
+        to.)</span
+      >
+    </p>
+
+    <div>
+      <form method="post" id="new-user-group-form">
+        <div class="input-container flex-col-center">
+          <label for="new-user-group-name"
+            >User group name (eg, Cluster manager etc.)</label
+          >
+          <input
+            type="text"
+            name="new-user-group-name"
+            id="new-user-group-name"
+          />
+          <p class="error-txt hide"></p>
+        </div>
+        <div class="input-container flex-col-center">
+          <label for="new-user-group-initials"
+            >User group initials (eg, CM, BM)</label
+          >
+          <input
+            type="text"
+            name="new-user-group-initials"
+            id="new-user-group-initials"
+          />
+          <p class="error-txt hide"></p>
+        </div>
+        <div class="button">
+          <button type="button" onclick="createUserGroup(this);">
+            Create user group
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- New user teams modal -->
+<div
+  class="modal flex-col-center vert-hor-center modal-hidden"
+  id="new-user-teams-modal"
+>
+  <div
+    class="overlay"
+    onclick="toggleModalVisibility('new-user-teams-modal');"
+  ></div>
+  <div
+    class="close-button flex-col-center vert-hor-center"
+    onclick="toggleModalVisibility('new-user-teams-modal');"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+  <div class="content-container" style="min-height: auto">
+    <p class="fs-1-3">
+      Create a new team
+      <span class="fs-0-8 dull-black"
+        ><br />(Only BDO&#39;s will belong to a team.)</span
+      >
+    </p>
+
+    <div>
+      <form method="post" id="new-user-team-form">
+        <div class="input-container flex-col-center">
+          <label for="new-user-team-name"
+            >Team name (eg, head office team etc.)</label
+          >
+          <input
+            type="text"
+            name="new_user_team_name"
+            id="new-user-team-name"
+          />
+          <p class="error-txt hide"></p>
+        </div>
+        <div class="input-container flex-col-center">
+          <label for="branch_id">Branch</label>
+          <select name="branch_id" id="branch_id">
+            <option value="">-- Select branch --</option>
+            {% for branch in branches %}
+            <option value="{{ branch.id }}">{{ branch.name }}</option>
+            {% endfor %}
+          </select>
+          <p class="error-txt hide"></p>
+        </div>
+        <div class="button">
+          <button type="button" onclick="createUserTeam(this);">
+            Create team
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit team modal -->
+<div
+  class="modal flex-col-center vert-hor-center modal-hidden"
+  id="edit-user-team-modal"
+>
+  <div
+    class="overlay"
+    onclick="toggleModalVisibility('edit-user-team-modal');"
+  ></div>
+  <div
+    class="close-button flex-col-center vert-hor-center"
+    onclick="toggleModalVisibility('edit-user-team-modal');"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+  <div class="content-container" style="min-height: auto">
+    <p class="fs-1-3">
+      Edit team - <span class="edit-team-display-name"></span>
+      <span class="fs-0-8 dull-black"
+        ><br />(Only BDO&#39;s will belong to a team.)</span
+      >
+    </p>
+
+    <div>
+      <form method="post" id="edit-user-team-form">
+        <div class="input-container flex-col-center">
+          <label for="edit-user-team-name"
+            >Team name (eg, head office team etc.)</label
+          >
+          <input
+            type="text"
+            name="edit_user_team_name"
+            id="edit-user-team-name"
+          />
+          <p class="error-txt hide"></p>
+        </div>
+        <div class="input-container flex-col-center">
+          <label for="branch_id">Branch</label>
+          <select name="branch_id" id="branch_id">
+            <option value="">-- Select branch --</option>
+            {% for branch in branches %}
+            <option value="{{ branch.id }}">{{ branch.name }}</option>
+            {% endfor %}
+          </select>
+          <p class="error-txt hide"></p>
+        </div>
+        <div class="button">
+          <button type="button" onclick="editUserTeam(this);">Edit team</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm modal -->
+<div
+  class="modal confirm-modal flex-col-center vert-hor-center modal-hidden"
+  id="delete-user-group-confirm-modal"
+>
+  <div
+    class="overlay"
+    onclick="toggleModalVisibility('delete-user-group-confirm-modal');"
+  ></div>
+  <div
+    class="close-button flex-col-center vert-hor-center"
+    onclick="toggleModalVisibility('delete-user-group-confirm-modal');"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+  <div class="content-container">
+    <p class="fs-1-3">Delete user group</p>
+
+    <p class="fs-0-8 dull-black">
+      You are about to delete user group. This action will lead to deleting of
+      all user in the process and all the data related to the user group.
+    </p>
+    <p>Are you sure you want to delete this user group?</p>
+
+    <div
+      class="buttons flex-row-space-between vert-hor-center"
+      style="margin-top: 100px"
+    >
+      <button
+        type="button"
+        onclick="toggleModalVisibility('delete-user-group-confirm-modal');"
+        class="cancel"
+      >
+        Cancel
+      </button>
+      <button type="button" onclick="deleteUserGroup(this);">
+        Delete user group
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete team confirm modal -->
+<div
+  class="modal confirm-modal flex-col-center vert-hor-center modal-hidden"
+  id="delete-team-confirm-modal"
+>
+  <div
+    class="overlay"
+    onclick="toggleModalVisibility('delete-team-confirm-modal');"
+  ></div>
+  <div
+    class="close-button flex-col-center vert-hor-center"
+    onclick="toggleModalVisibility('delete-team-confirm-modal');"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+  <div class="content-container">
+    <p class="fs-1-3">Delete team</p>
+
+    <p class="fs-0-8 dull-black">
+      You are about to delete team. This action may lead to deleting of all the
+      data related to the team.
+    </p>
+    <p>Are you sure you want to delete this team?</p>
+
+    <div
+      class="buttons flex-row-space-between vert-hor-center"
+      style="margin-top: 100px"
+    >
+      <button
+        type="button"
+        onclick="toggleModalVisibility('delete-team-confirm-modal');"
+        class="cancel"
+      >
+        Cancel
+      </button>
+      <button type="button" onclick="deleteTeam(this);">Delete team</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Approve new users modal -->
+<div
+  class="modal confirm-modal flex-col-center vert-hor-center modal-hidden"
+  id="approve-user-modal"
+>
+  <div
+    class="overlay"
+    onclick="toggleModalVisibility('approve-user-modal');"
+  ></div>
+  <div
+    class="close-button flex-col-center vert-hor-center"
+    onclick="toggleModalVisibility('approve-user-modal');"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+  <div class="content-container">
+    <p class="fs-1-3">Approve new user registration</p>
+
+    <p class="fs-0-8 dull-black">
+      The user will be able to login to the system after you approve them.
+    </p>
+    <p>Are you sure you want to approve user registration?</p>
+
+    <div
+      class="buttons flex-row-space-between vert-hor-center"
+      style="margin-top: 100px"
+    >
+      <button
+        type="button"
+        onclick="toggleModalVisibility('approve-user-modal');"
+        class="cancel"
+      >
+        Cancel
+      </button>
+      <button type="button" onclick="approveUserRegistration(this);">
+        Approve user
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Decline user registration -->
+<div
+  class="modal confirm-modal flex-col-center vert-hor-center modal-hidden"
+  id="decline-user-modal"
+>
+  <div
+    class="overlay"
+    onclick="toggleModalVisibility('decline-user-modal');"
+  ></div>
+  <div
+    class="close-button flex-col-center vert-hor-center"
+    onclick="toggleModalVisibility('decline-user-modal');"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+  <div class="content-container">
+    <p class="fs-1-3">Decline new user registration</p>
+
+    <p class="fs-0-8 dull-black">
+      The user will not be able to login to the system after you decline their
+      request.
+    </p>
+    <p>Are you sure you want to decline user registration?</p>
+
+    <div
+      class="buttons flex-row-space-between vert-hor-center"
+      style="margin-top: 100px"
+    >
+      <button
+        type="button"
+        onclick="toggleModalVisibility('decline-user-modal');"
+        class="cancel"
+      >
+        Cancel
+      </button>
+      <button type="button" onclick="declineUserRegistration(this);">
+        Decline user
+      </button>
+    </div>
+  </div>
+</div>
+
+<section class="section-tabs">
+  <!-- New user registration -->
+  {% if can_create_users %}
+  <div id="user-registration" class="hide">
+    <p class="bold fs-1-2" style="margin-bottom: 30px">New user registration</p>
+
+    <div class="section-indicators flex-row-left">
+      <div
+        class="flex-col-center vert-hor-center active"
+        id="step-1-link"
+        style="margin-right: 50px"
+      >
+        <div class="circle flex-col-center vert-hor-center">
+          <i class="fi fi-rs-check"></i>
+          <p>1</p>
+        </div>
+        <p class="fs-0-8 dull-black indic-txt">Personal Information</p>
+      </div>
+      <div class="flex-col-center vert-hor-center in-active" id="step-2-link">
+        <div class="circle flex-col-center vert-hor-center">
+          <p>2</p>
+        </div>
+        <p class="fs-0-8 dull-black indic-txt">More info & attachments</p>
+      </div>
+    </div>
+
+    <div>
+      <form action="/groups/new" method="post" id="new-user-registration-form">
+        <div class="group-info containers" id="step-1">
+          <div class="input-containers">
+            <div class="input-fields flex-row-space-between">
+              <div class="flex-col-left field">
+                <label for="name">Full name</label>
+                <input type="text" id="name" name="name" />
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" />
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="phone">Phone</label>
+                <input type="number" id="phone" name="phone" />
+                <p class="error-txt hide"></p>
+              </div>
+            </div>
+          </div>
+          <div class="input-containers">
+            <div class="input-fields flex-row-space-between">
+              <div class="flex-col-left field">
+                <label for="id_no">ID Number</label>
+                <input type="text" id="id_no" name="id_no" />
+                <p class="error-txt hide"></p>
+              </div>
+              <!-- <div class="flex-col-left field">
+                <label>Cluster</label>
+                <select name="cluster" id ="cluster-select">
+                  <option value="">-- Select cluster --</option>
+                  {% for cluster in clusters %}
+                  <option value="{{ cluster.id }}">{{ cluster.name }}</option>
+                  {% endfor %}
+                </select>
+              </div> -->
+              <div class="flex-col-left field">
+                <label for="branch_id">Branch</label>
+                <select name="branch_id" id="branch_id">
+                  <option value="">-- Select branch --</option>
+                  {% for branch in branches %}
+                  <option value="{{ branch.id }}">{{ branch.name }}</option>
+                  {% endfor %}
+                </select>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="user_group_id">User group</label>
+                <select name="user_group_id" id="user_group_id">
+                  <option value="">-- Select user group --</option>
+                  {% for user_group in user_groups %}
+                  <option value="{{ user_group.id }}">
+                    {{ user_group.name }}
+                  </option>
+                  {% endfor %}
+                </select>
+                <p class="error-txt hide"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Buttons -->
+          <div class="buttons flex-row-right">
+            <button
+              type="button"
+              onclick="userRegistration1();"
+              class="flex-row-center vert-hor-center"
+            >
+              Next <i class="fi fi-rs-angle-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="schedule containers hide" id="step-2">
+          <div class="input-containers">
+            <div class="input-fields flex-row-space-between">
+              <div class="flex-col-left field">
+                <label for="nssf_no">NSSF Number(Optional)</label>
+                <input type="number" name="nssf_no" />
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="nhif_no">NHIF Number(Optional)</label>
+                <input type="number" name="nhif_no" />
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field marg-r-10">
+                <label>Upload passport(Optional)</label>
+                <label class="file">
+                  <input
+                    type="file"
+                    capture="environment"
+                    id="passport"
+                    name="passport"
+                    accept="image/*"
+                    onchange="return fileValidation(this);"
+                  />
+                  <span class="file-custom"></span>
+                </label>
+                <div class="image-preview"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Button -->
+          <div class="buttons flex-row-space-between">
+            <a href="#step-1">
+              <button class="back" type="button">
+                <i class="fi fi-rs-angle-left"></i> Back
+              </button>
+            </a>
+            <button
+              style="padding: 0 10px"
+              type="button"
+              onclick="registerNewUser(this);"
+            >
+              Create user <i class="fi fi-rs-plus"></i>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- User groups -->
+  <div id="user-groups" class="hide">
+    <div class="list">
+      <div class="flex-row-space-between vert-hor-center">
+        <p class="semi-bold">User groups</p>
+        {% if can_update_user_group %}
+        <div class="button">
+          <button onclick="toggleModalVisibility('new-user-group-modal');">
+            Add user group
+          </button>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if not user_groups %}
+      <div style="height: 60vh">
+        {% set info_text = 'No unverified users.' %} {% include
+        '/components/info.html' %}
+      </div>
+      {% else %}
+      <table style="border-spacing: 0 3px">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>User group initials</td>
+            <td>Total users</td>
+            <td>Edit</td>
+            <td>Delete</td>
+          </tr>
+        </thead>
+        <tbody class="td-height-37">
+          {% for user_group in user_groups %}
+          <tr
+            class="bordered"
+            data-user-group-id="{{ user_group.id }}"
+            data-user-group-name="{{ user_group.name }}"
+            data-user-group-initials="{{ user_group.initials }}"
+          >
+            <td>{{ user_group.name|capitalize}}</td>
+            <td>{{ user_group.initials|upper }}</td>
+            <td>{{ user_group.users|length }}</td>
+            <td>
+              {% if can_update_user_group %}
+              <div class="icon approve" onclick="openEditUserGroupModal(this);">
+                <i class="fi fi-rs-edit"></i>
+              </div>
+              {% else %} - {% endif %}
+            </td>
+            <td>
+              {% if user_group.users|length < 1 and can_update_user_group %}
+              <div class="icon reject" onclick="toggleOpenDeleteModal(this);">
+                <i class="fi fi-rs-trash"></i>
+              </div>
+              {% else %} - {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- users teams -->
+  <div id="user-teams" class="hide">
+    <div class="list">
+      <div class="flex-row-space-between vert-hor-center">
+        <p class="semi-bold">Teams</p>
+        {% if can_update_user_group %}
+        <div class="button">
+          <button onclick="toggleModalVisibility('new-user-teams-modal');">
+            Add team
+          </button>
+        </div>
+        {% endif %}
+      </div>
+      {% if not teams %}
+      <div style="height: 60vh">
+        {% set info_text = 'Create a new team.' %} {% include
+        '/components/info.html' %}
+      </div>
+      {% else %}
+      <table style="border-spacing: 0 3px">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Branch</td>
+            <td>Total members</td>
+            <td>Edit</td>
+            <td>Delete</td>
+          </tr>
+        </thead>
+        <tbody class="td-height-37">
+          {% for team in teams %}
+          <tr
+            class="bordered"
+            data-team-id="{{ team.id }}"
+            data-team-name="{{ team.name }}"
+            data-team-branch="{{ team.branch.id }}"
+          >
+            <td>{{ team.name|capitalize}}</td>
+            <td>{{ team.branch.name|title }}</td>
+            <td>{{ team.bdo_users|length }}</td>
+            <td>
+              {% if can_update_user_group %}
+              <div class="icon approve" onclick="openEditTeamModal(this);">
+                <i class="fi fi-rs-edit"></i>
+              </div>
+              {% else %} - {% endif %}
+            </td>
+            <td>
+              {% if team.bdo_users|length < 1 and can_update_user_group %}
+              <div
+                class="icon reject"
+                onclick="toggleOpenDeleteTeamModal(this);"
+              >
+                <i class="fi fi-rs-trash"></i>
+              </div>
+              {% else %} - {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <div id="all-users">
+    {% if not users %}
+    <div style="height: 60vh">
+      {% set info_text = 'No verified users available.' %} {% include
+      '/components/info.html' %}
+    </div>
+    {% else %}
+    <div class="list">
+      <div class="flex-row-space-between vert-hor-center">
+        <p class="semi-bold">All users</p>
+        {% if can_create_users %}
+        <div class="button">
+          <a href="#user-registration">
+            <button style="height: 30px">Add user</button>
+          </a>
+        </div>
+        {% endif %}
+      </div>
+      <table style="border-spacing: 0 3px">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>ID NO.</td>
+            <td>Email</td>
+            <td>Team</td>
+            <td>Branch</td>
+            <td>User type</td>
+            <td>Status</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover">
+          {% for user in users %}
+          <tr class="bordered" data-href="users/{{user.id}}">
+            <td class="name flex-row-left vert-hor-center">
+              <div class="icon">
+                <i class="fi fi-rs-man-head"></i>
+              </div>
+              <p>{{ user.name }}</p>
+            </td>
+            <!-- <td>{{ user.name }}</td> -->
+            <td>{{ user.phone }}</td>
+            <td>{{ user.id_no }}</td>
+            <td>{{ user.email }}</td>
+            <td>{{ user.bdos_in_team.name|default('-') }}</td>
+            <td>{{ user.branch.name|default('-') }}</td>
+            <td>{{ user.user_group.name }}</td>
+            <td
+              class="{{ 'rejected' if user.active_inactive_status == 'yes' else 'pending' if not user.user_verified else 'active' }}"
+            >
+              {{ 'Suspended' if user.active_inactive_status == 'yes' else 'Not
+              verified' if not user.user_verified else 'Active' }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %} {% block scripts %}
+<script src="{{ url_for('static', filename='js/admin/users.js') }}"></script>
+{% endblock %}

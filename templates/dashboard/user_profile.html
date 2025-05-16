@@ -1,0 +1,270 @@
+{% extends '/dashboard/base.html' %}
+
+{% block title %}
+{{user.name}} user profile
+{% endblock %}
+
+<!-- Permissions start -->
+{% set user_permissions = current_user.permissions %}
+{% set can_update_permissions = user_permissions and user_permissions.update_permissions %}
+{% set can_create_users = user_permissions and user_permissions.create_users %}
+{% set can_update_branches_clusters = user_permissions and user_permissions.branches_clusters %}
+{% set can_update_user_group_branch = user_permissions and user_permissions.update_user_group %}
+{% set can_create_product = user_permissions and user_permissions.create_product %}
+{% set can_update_product = user_permissions and user_permissions.update_product %}
+<!-- Permissions end -->
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard/components/payment_resolve_overlay.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard/groups/new_group.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard/admin/user_profile/user_profile.css') }}">
+{% endblock %}
+
+{% block top_bar_links %}
+{% if current_user.user_group.initials|lower == 'admin' %}
+<ul>
+  {% if can_create_users %}
+  <li class="{{ 'active' if page == 'users' }}"><a href="/dashboard/admin"><i class="fi fi-rs-users-alt"></i> System
+      users</a>
+  </li>
+  {% endif %}
+  {% if can_update_branches_clusters %}
+  <li class="{{ 'active' if page == 'branches' }}"><a href="/dashboard/admin/branches"><i class="fi fi-rs-building"></i>
+      Branches & Clusters</a></li>
+  {% endif %}
+  {% if can_create_users %}
+  <li class="{{ 'active' if page == 'company' }}"><a href="/dashboard/admin/company"><i class="fi fi-rs-building"></i>
+    Company Settings</a>
+  </li>
+  {% endif %}
+</ul>
+{% else %}
+<ul>
+  <li onclick="history.back();"><a href="#"><i class="fi fi-rs-angle-left"></i> Previous page</a></li>
+</ul>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Overlay indicator -->
+<div id="send-overlay" class="hide">
+  {% set main_txt = 'Processing data' %}
+  {% include '/components/payment_resolve_overlay.html' %}
+</div>
+
+<section id="user-profile">
+  <div class="flex-row-space-between">
+    <div class="profile-overview sticky" style="top: 80px;">
+      <div class="flex-col-center vert-hor-center">
+        {% set img_url = 'images/prof-placeholder.png' if not user.passport_img else 'uploads/'~user.passport_img %}
+        <div class="user-img">
+          <img src="/static/{{img_url}}" />
+        </div>
+        <p class="user-name">{{user.name|title}}</p>
+        <p class="user-role dull-black">{{user.user_group.name|title}}</p>
+        <div class="fs-0-8 flex-col-left offset-icons">
+          <hr />
+          <p class="no-margin"><span class="bold"><i class="fi fi-rs-envelope"></i> Email</span>: {{user.email}}
+          </p>
+          <hr />
+          <p class="no-margin"><span class="bold"><i class="fi fi-rs-phone-call"></i> Phone</span>:
+            {{user.phone}}</p>
+          <hr />
+        </div>
+        <!-- <div class="sub-header">
+          {% set total_members = members|length %}
+          <p class="status {{'unverified' if not user.user_verified }}">
+            <i class="fi fi-rs-info"></i>
+            {{'Unverified' if not user.user_verified else 'Verified'}}
+          </p>
+        </div> -->
+
+        <!-- Buttons -->
+        <div class="buttons marg-tb-20">
+          {% if not user.user_verified %}
+          <button type="button" class="flex-row-center vert-hor-center semi-bold"
+            onclick="ResendUserVerificationEmail(this, '{{user.id}}')">
+            <i class="fi fi-rs-envelope"></i> Resend verification email
+          </button>
+          {% else %}
+          <button type="button" class="flex-row-center vert-hor-center semi-bold"
+            onclick="ResetUserPassword(this, '{{user.id}}')">
+            <i class="fi fi-rs-undo"></i> Reset password
+          </button>
+
+          {% if current_user.user_group.initials.lower() == 'admin' %}
+          <button type="button" class="flex-row-center vert-hor-center semi-bold" style="margin-top: 15px; background-color: red; border: 1px solid red;"
+            onclick="ActivateDeactivateUser(this, '{{user.id}}')">
+            <i class="{{'fi fi-rs-info' if user.active_inactive_status and user.active_inactive_status != none else 'fi fi-rs-lock'}}"></i> {{'Restore user' if user.active_inactive_status and user.active_inactive_status != none else 'Suspend user'}}
+          </button>
+          {% endif %}
+
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="profile-details">
+      <!-- Horizontal navigation -->
+      <nav class="horizontal-links flex-row-left" style="margin-top: -20px;">
+        <div class="link active" id="personal-information-link">
+          <a href="#personal-information">
+            <p>Personal information</p>
+          </a>
+        </div>
+        <div class="link" id="user-group-and-branch-link">
+          <a href="#user-group-and-branch">
+            <p>User group &amp; branch</p>
+          </a>
+        </div>
+        {% if can_update_permissions %}
+        <div class="link" id="system-permissions-link">
+          <a href="#system-permissions">
+            <p>System permission</p>
+          </a>
+        </div>
+        {% endif %}
+      </nav>
+
+      <div class="sections-container">
+        <div id="personal-information">
+          <p class="fs-1-2 semi-bold">Personal information</p>
+          <hr>
+
+          <form method="post" id="update-user-personal-info">
+            <div class="user-info containers">
+              <div class="input-containers">
+                <div class="input-fields flex-row-space-between">
+                  <div class="flex-col-left field">
+                    <label for="name">Full name</label>
+                    <input type="text" id="name" name="name" value="{{user.name}}" />
+                    <p class="error-txt hide"></p>
+                  </div>
+                  <div class="flex-col-left field">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" value="{{user.email}}" />
+                    <p class="error-txt hide"></p>
+                  </div>
+                </div>
+              </div>
+              <div class="input-containers">
+                <div class="input-fields flex-row-space-between">
+                  <div class="flex-col-left field">
+                    <label for="phone">Phone</label>
+                    <input type="number" id="phone" name="phone" value="{{user.phone}}" />
+                    <p class="error-txt hide"></p>
+                  </div>
+                  <div class="flex-col-left field">
+                    <label for="id_no">ID Number</label>
+                    <input type="text" id="id_no" name="id_no" value="{{user.id_no}}" />
+                    <p class="error-txt hide"></p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="input-containers">
+                <div class="input-fields flex-row-space-between">
+                  <div class="flex-col-left field">
+                    <label for="nssf_no">NSSF Number</label>
+                    <input type="number" name="nssf_no" value="{{user.nssf_no}}" />
+                    <p class="error-txt hide"></p>
+                  </div>
+                  <div class="flex-col-left field">
+                    <label for="nhif_no">NHIF Number</label>
+                    <input type="number" name="nhif_no" value="{{user.nhif_no}}" />
+                    <p class="error-txt hide"></p>
+                  </div>
+                </div>
+              </div>
+
+              {% if user.user_group.initials.lower() != 'admin' %}
+              <div class="input-containers" id="bdo-teams">
+                <div class="input-fields flex-row-space-between">
+                  <div class="flex-col-left field">
+                    <label for="team_id">Team</label>
+                    <select name="team_id" id="team_id">
+                      <option value="">-- Select team --</option>
+                      {% for team in teams %}
+                      <option value="{{ team.id }}" {{'selected' if user.team_id and user.team_id == team.id}}>
+                        {{ team.name }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="flex-col-left field"></div>
+                </div>
+              </div>
+              {% endif %}
+
+              <!-- Buttons -->
+              <div class="buttons flex-row-right">
+                <button type="button" class="flex-row-center vert-hor-center semi-bold"
+                  onclick="updateUserInformation(this, '{{user.id}}');">
+                  Update information
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div id="user-group-and-branch" class="hide">
+          <p class="fs-1-2 semi-bold">Administration information</p>
+          {% if can_update_user_group_branch %}
+          <p class="fs-0-8">(Changing user group information may have an impact to system functionality. eg, an
+            administrator
+            has higher system privileges than other users.)</p>
+          <hr />
+          <form id="update-user-admin-information">
+            <div class="input-containers">
+              <div class="input-fields flex-row-space-between">
+                <div class="flex-col-left field">
+                  <label for="user_group_id">User group</label>
+                  <select name="user_group_id" id="user_group_id">
+                    <option value="">-- Select user group --</option>
+                    {% for user_group in user_groups %}
+                    <option value="{{ user_group.id }}" {{'selected' if user.user_group.id == user_group.id}}>
+                      {{ user_group.name }}</option>
+                    {% endfor %}
+                  </select>
+                  <p class="error-txt hide"></p>
+                </div>
+                <div class="flex-col-left field">
+                  <label for="branch_id">Branch</label>
+                  <select name="branch_id" id="branch_id">
+                    <option value="">-- Select branch --</option>
+                    {% for branch in branches %}
+                    <option value="{{ branch.id }}" {{'selected' if user.branch and user.branch.id == branch.id}}>
+                      {{ branch.name }}</option>
+                    {% endfor %}
+                  </select>
+                  <p class="error-txt hide"></p>
+                </div>
+              </div>
+            </div>
+            <!-- Buttons -->
+            <div class="buttons flex-row-right">
+              <button type="button" class="flex-row-center vert-hor-center semi-bold"
+                onclick="updateAdministrativeInformation(this, '{{user.id}}');">
+                Update information
+              </button>
+            </div>
+          </form>
+          {% else %}
+          <p class="fs-0-8">(You don't have permission to change this information.)</p>
+          {% endif %}
+        </div>
+
+        {% if can_update_permissions %}
+        <div id="system-permissions" class="hide">
+          <p class="fs-0-8 dull-black">Below are all the user permission allowed for the current user.</p>
+          {% include '/admin/user_permissions_form.html' %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin/users.js') }}" async defer></script>
+<script src="{{ url_for('static', filename='js/admin/permissions.js') }}" async defer></script>
+{% endblock %}

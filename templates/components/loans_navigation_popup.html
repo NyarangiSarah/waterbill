@@ -1,0 +1,31 @@
+<div class="modal flex-col-center vert-hor-center modal-hidden" id="{{modal_name}}">
+    <div class="overlay" onclick="toggleModalVisibility('{{modal_name}}');"></div>
+    <div class="close-button flex-col-center vert-hor-center" onclick="toggleModalVisibility('{{modal_name}}');">
+        <i class="fi fi-rs-cross"></i>
+    </div>
+    <div class="content-container vert-hor-center clickable-rows navigate-many-loans" 
+        style="min-height: 30%;">
+        {% if has_total_amounts and has_total_amounts == 'yes' %}
+        <p class="fs-1-2 bold">{{loans_sect_name|title if (loans_sect_name == 'declined loans' or loans_sect_name == 'active loans') else 'Loans ' + loans_sect_name}}</p>
+        <div data-href="{{group_loans_url + loans_sect_url}}">
+            <i class="fi fi-rs-users"></i> <b>{{group_number}}</b> - Group loans <b style="margin-left: 20px;">(Ksh {{group_amount}})</b>
+        </div>
+        <div data-href="{{individual_loans_url + loans_sect_url}}">
+            <i class="fi fi-rs-user"></i> <b>{{individual_number}}</b> - Micro loans <b style="margin-left: 20px;">(Ksh {{individual_amount}})</b>
+        </div>
+        {% else %}
+        <p class="fs-1-2 bold">View loans</p>
+        <div data-href="{{group_loans_url + loans_sect_url}}">
+            <i class="fi fi-rs-users"></i> Group - ({{loans_sect_name|title}})
+        </div>
+        <div data-href="{{individual_loans_url + loans_sect_url}}">
+            <i class="fi fi-rs-user"></i> Individual - ({{loans_sect_name|title}})
+        </div>
+        {% endif %}
+        {#
+        <div data-href="{{all_loans_url + loans_sect_url}}">
+            <i class="fi fi-rs-list-check"></i> All - ({{loans_sect_name}})
+        </div>
+        #}
+    </div>
+</div>

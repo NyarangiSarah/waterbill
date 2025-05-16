@@ -1,0 +1,194 @@
+<!-- MEMBERS MAIN SECTION -->
+<div id="summary-drawer-members" class="hide">
+  <!-- Members peding approval -->
+  <div class="summary-drawer-members-pending-approval">
+    <div class="list">
+      {% if not members_pending_approval %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No members pending approval.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;" class="left-names">
+        <thead>
+          <tr>
+            <td class="action-icon">Action</td>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>ID NO</td>
+            <td>Request date</td>
+            <td>Group name</td>
+            <td>Group ID</td>
+            <td>BDO</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for member in members_pending_approval %}
+          <tr class="clickable-row" data-href="/members/new/{{ member.id }}">
+            <td class="action-icon"><i class="fi fi-rs-settings"></i></td>
+            <td>{{ member.name }}</td>
+            <td>{{ member.phone }}</td>
+            <td>{{ member.id_no }}</td>
+            <td>{{ member.created_at.strftime('%d/%m/%Y') }}</td>
+            <td>{{ member.group.name if member.group else '-' }}</td>
+            <td>{{ member.group_id if member.group else '-' }}</td>
+            <td>{{ member.group.admin.name if member.group and member.group.admin else '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Active members -->
+  <div class="summary-drawer-members-active">
+    <div class="list">
+      {% if not active_members %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No active members.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead style="top: 50px;">
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>ID NO</td>
+            <td>Request date</td>
+            <td>Group name</td>
+            <td>Group ID</td>
+            <td>BDO</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for member in active_members %}
+          <tr class="clickable-row" data-href="/members/{{ member.id }}">
+            <td>{{ member.name }}</td>
+            <td>{{ member.phone }}</td>
+            <td>{{ member.id_no }}</td>
+            <td>{{ member.created_at.strftime('%d/%m/%Y') }}</td>
+            <td>{{ member.group.name if member.group and member.group.name else '-' }}</td>
+            <td>{{ member.group_id if member.group and member.group_id else '-' }}</td>
+            <td>{{ member.group.admin.name if member.group and member.group.admin else '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- individual members pending BM approval -->
+  <div class="summary-drawer-members-pending-BM-approval">
+    <div class="list">
+      {% if not individual_members_due_BM_approval %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No individual members pending BM approval.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead style="top: 50px;">
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>ID NO</td>
+            <td>Request Date</td>
+            <td>BM Approval</td>
+            <td>HQ Approval</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for member in individual_members_due_BM_approval %}
+          <tr class="clickable-row" data-href="/members/individual/{{ member.id }}">
+            <td>{{ member.name }}</td>
+            <td>{{ member.phone }}</td>
+            <td>{{ member.id_no }}</td>
+            <td>{{ member.created_at.strftime('%d/%m/%Y') }}</td>
+            <td>{{ 'Approved' if member.im_bm_approval else '-' }}</td>
+            <td>{{ 'Approved' if member.im_hq_approval else '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- individual members pending HQ approval -->
+  <div class="summary-drawer-members-pending-HQ-approval">
+    <div class="list">
+      {% if not individual_members_due_HQ_approval %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No individual members pending HQ approval.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead style="top: 50px;">
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>ID NO</td>
+            <td>Request Date</td>
+            <td>BM Approval</td>
+            <td>HQ Approval</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for member in individual_members_due_HQ_approval %}
+          <tr class="clickable-row" data-href="/members/individual/{{ member.id }}">
+            <td>{{ member.name }}</td>
+            <td>{{ member.phone }}</td>
+            <td>{{ member.id_no }}</td>
+            <td>{{ member.created_at.strftime('%d/%m/%Y') }}</td>
+            <td>{{ 'Approved' if member.im_bm_approval else '-' }}</td>
+            <td>{{ 'Approved' if member.im_hq_approval else '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- individual members approved today approval -->
+  <div class="summary-drawer-members-approved-today">
+    <div class="list">
+      {% if not individual_members_approved_today %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No individual members approved today.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead style="top: 50px;">
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>ID NO</td>
+            <td>Request Date</td>
+            <td>BM Approval</td>
+            <td>HQ Approval</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for member in individual_members_approved_today %}
+          <tr class="clickable-row" data-href="/members/individual/{{ member.id }}">
+            <td>{{ member.name }}</td>
+            <td>{{ member.phone }}</td>
+            <td>{{ member.id_no }}</td>
+            <td>{{ member.created_at.strftime('%d/%m/%Y') }}</td>
+            <td>{{ 'Approved' if member.im_bm_approval else '-' }}</td>
+            <td>{{ 'Approved' if member.im_hq_approval else '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+</div>

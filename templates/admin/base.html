@@ -1,0 +1,16 @@
+{% extends '/dashboard/base.html' %}
+
+
+{% block top_bar_links %}
+<ul>
+    <li class="{{ 'active' if page == 'users' }}"><a href="/dashboard/admin"><i class="fi fi-rs-users-alt"></i> System
+      users</a>
+    </li>
+    <li class="{{ 'active' if page == 'branches' }}"><a href="/dashboard/admin/branches"><i class="fi fi-rs-building"></i>
+      Branches & Clusters</a>
+    </li>
+    <li class="{{ 'active' if page == 'company' }}"><a href="/dashboard/admin/company"><i class="fi fi-rs-building"></i>
+      Company Settings</a>
+    </li>
+</ul>
+{% endblock %}

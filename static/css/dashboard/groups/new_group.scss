@@ -1,0 +1,154 @@
+// @import url("https://cdn-uicons.flaticon.com/uicons-bold-straight/css/uicons-bold-straight.css");
+
+.section-indicators {
+
+  .link {
+    width: 180px;
+  }
+
+  .circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: blue;
+    color: white;
+    font-weight: bold;
+
+    i {
+      display: none;
+    }
+  }
+
+  .in-active {
+
+    .circle {
+      background-color: transparent;
+      border: 1px solid rgba($color: #000000, $alpha: 0.5);
+      color: var(--dull-black);
+      font-weight: normal;
+    }
+  }
+
+  .active {
+    .circle {
+      background-color: var(--secondary-color);
+      color: var(--mid-color-1);
+      border: none;
+    }
+
+    .indic-txt {
+      color: var(--secondary-color);
+      font-weight: 500;
+    }
+  }
+
+  .visited {
+    .circle {
+      background-color: transparent;
+      border: 2px solid var(--secondary-color);
+      color: var(--secondary-color);
+
+      p {
+        display: none;
+      }
+
+      i {
+        display: block;
+      }
+    }
+
+    .indic-txt {
+      color: var(--mid-color-2);
+      font-weight: normal;
+    }
+  }
+
+}
+
+// Form inputs
+
+form {
+
+  .containers {
+    margin: 30px 0;
+  }
+
+  .input-containers {
+    margin: 20px 0;
+  }
+
+  label {
+    font-size: 0.8rem;
+    color: var(--dull-black);
+    margin-bottom: 5px;
+  }
+
+  .w-4 {
+    .field {
+      width: calc(100% / 4 - 20px);
+    }
+  }
+
+  .w-6 {
+    .field {
+      width: calc(100% / 6 - 10px);
+    }
+  }
+
+  .field {
+    width: calc(100% / 3 - 20px);
+  }
+
+  input:not(input[type="radio"], input[type="file"], input[type="checkbox"]),
+  textarea,
+  select {
+    width: 100%;
+    height: 40px;
+    border-radius: 5px;
+    outline: none;
+    border: 1px solid #ccc;
+    padding: 0 10px;
+    font-family: inherit;
+  }
+
+  select {
+    background-color: var(--mid-color-1);
+  }
+
+  textarea {
+    height: 100px;
+    resize: none;
+    padding: 10px;
+  }
+
+  .buttons {
+    margin: 50px 0;
+
+    button {
+      min-width: 150px;
+      padding: 9px 0;
+      border: none;
+      outline: none;
+      background-color: var(--secondary-color);
+      margin-left: 10px;
+      border-radius: 10px;
+      color: var(--mid-color-1);
+      font-weight: bold;
+      font-family: inherit;
+      cursor: pointer;
+
+      i {
+        display: inline-block;
+        margin-left: 10px;
+        transform: translateY(2px);
+      }
+    }
+
+    .back {
+      i {
+        margin-left: 0;
+        margin-right: 10px;
+      }
+    }
+  }
+}

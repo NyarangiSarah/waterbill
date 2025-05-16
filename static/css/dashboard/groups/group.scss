@@ -1,0 +1,79 @@
+// @import url('https://cdn-uicons.flaticon.com/uicons-bold-straight/css/uicons-bold-straight.css');
+
+.overview-item {
+  div:first-child {
+    width: calc(20% - 20px);
+  }
+
+  div:last-child {
+    width: calc(80% - 20px);
+  }
+}
+
+.search {
+  width: 100% !important;
+
+  .search-input {
+    width: 80%;
+
+    .icon {
+      width: 41px;
+      height: 41px;
+      background-color: var(--secondary-color);
+      border-radius: 10px;
+      margin-right: -20px;
+      position: relative;
+      z-index: 1;
+
+      i {
+        position: relative;
+        left: 0;
+        right: 0;
+        top: 0;
+        color: var(--mid-color-1);
+        transform: translateY(2px);
+      }
+    }
+
+    input {
+      width: calc(100% - 40px);
+      height: 40px;
+      font-family: inherit;
+      outline: none;
+      border-radius: 10px;
+      padding-left: 30px;
+
+      &:focus {
+        border: 1px solid var(--secondary-color);
+        outline: none;
+      }
+    }
+  }
+}
+
+.button {
+
+  button {
+    height: 35px;
+    font-weight: bold !important;
+
+    i {
+      position: relative;
+      left: 0;
+      right: 0;
+      top: 0;
+      color: var(--mid-color-1);
+      display: inline-block;
+      transform: translateY(2px);
+      margin-right: 10px;
+    }
+  }
+}
+
+// Sections
+
+#meetings,
+#active,
+#incomplete {
+  display: none;
+}

@@ -1,0 +1,47 @@
+.error-pages-main {
+  width: 100vw;
+  height: 100vh;
+
+  .image-container {
+    height: 60%;
+    width: 60%;
+    position: relative;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+  }
+
+  .content {
+    max-width: 40%;
+  }
+
+  .button {
+    button {
+      background-color: transparent;
+      border: 2px solid var(--secondary-color);
+      color: var(--secondary-color);
+      font-weight: bold;
+      font-size: 1rem;
+      transition: 0.2s;
+
+      i {
+        display: inline-block;
+        margin-right: 20px;
+        transform: translate(0, 2px);
+        transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      }
+
+      &:hover {
+        background-color: var(--secondary-color);
+        color: var(--mid-color-1);
+
+        i {
+          transform: translate(-5px, 2px);
+        }
+      }
+    }
+  }
+}

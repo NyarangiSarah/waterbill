@@ -1,0 +1,884 @@
+/* @import url('https://cdn-uicons.flaticon.com/uicons-bold-straight/css/uicons-bold-straight.css'); */
+
+.modal .search {
+  width: 40%;
+  position: relative;
+}
+
+.modal .search input {
+  width: 100%;
+  outline: none;
+  border: 1px solid rgb(185, 185, 255);
+  background-color: var(--mid-color-1);
+  padding: 5px;
+  font-family: inherit;
+  border-radius: 5px;
+}
+
+.modal .search input:focus {
+  outline: 1px solid var(--secondary-color);
+}
+
+.modal .search i {
+  color: var(--secondary-color);
+  position: absolute;
+  right: 10px;
+  transform: translateY(2px);
+}
+
+.modal .search .list table tbody tr:hover {
+  color: var(--mid-color-2);
+}
+
+.create-loan-btn button {
+  height: 35px;
+  font-weight: bold;
+}
+
+.create-loan-btn button i {
+  display: inline-block;
+  margin-right: 10px;
+  transform: translateY(2px);
+}
+
+/* Heading details */
+
+.sec-title,
+.sec-title-sub {
+  font-weight: bold;
+  font-size: 1.2rem;
+}
+
+.sec-title-sub {
+  font-size: 1rem;
+}
+
+.sub-header .sub-details {
+  font-weight: bold;
+  font-size: 0.8rem;
+}
+
+.sub-header .sub-details p {
+  margin-left: 50px;
+}
+
+.sub-header .sub-details p span {
+  display: inline-block;
+  margin-left: 5px;
+  font-size: 0.8rem;
+  font-weight: normal;
+  color: var(--dull-black);
+}
+
+.sub-header .status {
+  background-color: rgb(40, 255, 40);
+  color: var(--mid-color-2);
+  padding: 5px 10px;
+  border-radius: 20px;
+}
+
+.sub-header .incomplete {
+  background-color: rgb(255, 40, 69);
+  color: var(--mid-color-1);
+}
+
+.sub-header .status i {
+  display: inline-block;
+  transform: translateY(2px);
+  margin-right: 10px;
+}
+
+
+/* MEMBERS AND MEETINGS SECTION */
+.sec-container {
+  width: 100%;
+  /* margin: 20px 0; */
+}
+
+.sec-container .members,
+.sec-container .meetings {
+  /* width: calc(100% / 2 - 10px); */
+  min-height: 250px;
+  border-radius: 10px;
+  padding: 0 10px;
+  background-color: var(--mid-color-1);
+}
+
+.sec-container .members {
+  width: calc(70% - 10px);
+}
+
+.sec-container .meetings {
+  width: calc(30% - 10px);
+  background-color: transparent;
+}
+
+.sec-container .sec-header .button {
+  background-color: var(--secondary-color);
+  padding: 0 20px;
+  border-radius: 30px;
+  color: var(--mid-color-1);
+  cursor: pointer;
+  height: 32.5px;
+  transition: 0.4s;
+}
+
+.sec-container .sec-header .button:hover {
+  background-color: var(--pure-blue);
+}
+
+.sec-container .sec-header .button p {
+  font-size: 0.8rem;
+  font-weight: bold;
+  line-height: 0;
+  transform: translateY(-2px);
+}
+
+.sec-container .sec-header .button p i {
+  display: inline-block;
+  margin-right: 10px;
+  line-height: 0;
+  transform: translateY(2px);
+}
+
+.sec-title span {
+  font-weight: normal;
+  font-size: 0.8rem;
+  margin-left: 5px;
+  /* display: inline-block; */
+}
+
+.members .list {
+  margin: 15px 0;
+}
+
+.members .list .member .icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: #C7C7FF;
+  margin-right: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.members .list .member .icon i {
+  transform: translateY(2px);
+}
+
+.members .list .member .icon .outline {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.members .list .name {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.members .list .name p {
+  font-size: 0.9rem;
+}
+
+.members .list .member .member-sub-details {
+  width: calc(100% - 35px);
+}
+
+.members .list .member .member-sub-details div {
+  width: calc(100% / 3);
+}
+
+.members .list .member .member-sub-details div:first-child {
+  width: calc(100% / 3 * 1.5);
+}
+
+
+.members .list .member {
+  padding: 0 7px;
+  border-radius: 7px;
+  height: 40px;
+}
+
+.members .list .member:hover:not(:first-child),
+.with-hover:hover {
+  background-color: var(--primary-color);
+  cursor: pointer;
+}
+
+.members .list .member .small-p {
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.members .list .member .designation {
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-weight: bold;
+}
+
+.members .list .member .chairperson {
+  background-color: #a8a8ff;
+}
+
+.members .list .member .secretary {
+  background-color: #a8ffb7;
+}
+
+.members .list .member .treasurer {
+  background-color: #eea8ff;
+}
+
+.member-action {
+  cursor: pointer;
+  position: relative;
+}
+
+.member-action:hover {
+  color: var(--pure-blue);
+}
+
+.member-action:hover>.dropdown {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.dropdown {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  min-width: 150px;
+  /* min-height: 100px; */
+  background-color: var(--mid-color-1);
+  border-radius: 10px;
+  padding: 5px;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  transform: translateY(2px);
+  opacity: 0;
+  visibility: hidden;
+  transition: 0.3s;
+  box-shadow: 0px 0px 15px rgba(0, 0, 0, 0.3);
+  font-size: 0.8rem;
+  z-index: 1;
+}
+
+.dropdown ul {
+  position: relative;
+  list-style: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.dropdown ul li {
+  margin: 2px 0;
+  padding: 5px 2px;
+  background-color: #ededff;
+  border-radius: 4px;
+  width: 100%;
+  font-weight: 600;
+  position: relative;
+}
+
+.inner-links-container {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  min-width: 150px;
+  min-height: 100px;
+  background-color: var(--mid-color-1);
+  border-radius: 10px;
+  padding: 5px;
+  transform: translateY(2px);
+  opacity: 0;
+  visibility: hidden;
+  background-color: var(--mid-color-1);
+  transition: 0.3s;
+  box-shadow: 0px 0px 15px rgba(0, 0, 0, 0.3);
+  color: var(--mid-color-2);
+}
+
+.inner-links-container ul li a {
+  color: var(--mid-color-2) !important;
+  display: inline-block;
+  width: 100%;
+}
+
+.inner-links-container ul li:hover a {
+  color: var(--mid-color-1) !important;
+}
+
+.inner-links-container hr {
+  border: none;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* .dropdown ul li .links {
+  background-color: white;
+} */
+
+.dropdown ul li:hover {
+  background-color: var(--secondary-color);
+  color: var(--mid-color-1);
+}
+
+.dropdown ul li:hover a {
+  color: var(--mid-color-1);
+}
+
+.dropdown ul li:hover .inner-links-container {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.group-meeting-day-details {
+  background-color: white;
+  padding: 1px 10px;
+  border-left: 2px solid var(--secondary-color);
+  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+  margin-bottom: 5px;
+}
+
+.group-meeting-day-details-button {
+  background: transparent !important;
+  color: var(--secondary-color) !important;
+  width: fit-content;
+  padding: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 10px;
+  height: 20px;
+}
+
+.group-meeting-day-details-button p:hover {
+  color: var(--pure-blue) !important;
+}
+
+/* Meetings clases */
+
+.scheduled-meeting .meeting-container {
+  background-color: var(--secondary-color);
+  padding: 0 20px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.4s;
+}
+
+.scheduled-meeting .meeting-container a {
+  color: var(--mid-color-1);
+}
+
+.scheduled-meeting .meeting-container:hover {
+  background-color: var(--pure-blue);
+}
+
+
+.scheduled-meeting .location {
+  margin-top: -15px;
+}
+
+.scheduled-meeting .time i {
+  margin-right: 5px;
+  transform: translateY(2px);
+}
+
+.scheduled-meeting .actions div {
+  margin-right: 30px;
+  font-size: 0.8rem;
+  /* font-weight: bold; */
+}
+
+.scheduled-meeting .actions .delete {
+  color: var(--dull-black);
+  cursor: pointer;
+}
+
+.scheduled-meeting .actions .delete:hover {
+  color: red;
+}
+
+.scheduled-meeting .actions .edit {
+  color: var(--dull-black);
+  cursor: pointer;
+}
+
+.scheduled-meeting .actions .edit:hover {
+  color: blue;
+}
+
+.meetings .totals .total p {
+  font-weight: bold;
+  font-size: 2.5rem;
+  margin-right: 10px;
+}
+
+.meetings .view-all {
+  background-color: var(--secondary-color);
+  color: var(--mid-color-1);
+  border-radius: 10px;
+  margin-top: 30px;
+  cursor: pointer;
+  transition: 0.4s;
+  text-transform: capitalize;
+}
+
+.meetings .view-all:hover {
+  background-color: var(--pure-blue);
+}
+
+.meetings .view-all i {
+  margin-right: 10px;
+}
+
+.meetings .previous-meeting {
+  border-left: 2px solid var(--secondary-color);
+  padding-left: 10px;
+  padding-top: 2px;
+}
+
+.meetings .previous-meeting a {
+  color: var(--mid-color-2);
+}
+
+.meetings .previous-meeting .meeting {
+  position: relative;
+}
+
+.meetings .previous-meeting .meeting .dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--secondary-color);
+  left: -16px;
+  top: 2px;
+}
+
+.meetings .previous-meeting .meeting .details {
+  padding: 2px 10px;
+  background-color: var(--mid-color-1);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.4s;
+  box-shadow: 0 7px 15px rgba(0, 0, 0, 0.1);
+}
+
+.meetings .previous-meeting .meeting .details:hover {
+  background-color: rgb(202, 202, 255);
+}
+
+/* SCHEDULING OVERLAY */
+.scheduling-meeting {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  z-index: 5;
+}
+
+.scheduling-meeting .overlay {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(7.5px);
+  -webkit-backdrop-filter: blur(7.5px);
+  transition: 0.4s ease-in-out;
+}
+
+.scheduling-meeting .scheduling-container {
+  position: absolute;
+  right: 0;
+  height: 100%;
+  width: 40%;
+  background-color: var(--primary-color);
+  transition: 0.5s cubic-bezier(0.23, 1, 0.320, 1);
+  overflow-y: auto;
+}
+
+.inner-container {
+  width: 80%;
+  margin: 0 auto;
+}
+
+.close-div .overlay {
+  opacity: 0;
+}
+
+.close-div .scheduling-container {
+  transform: translateX(100%);
+}
+
+.close-div {
+  visibility: hidden;
+}
+
+.scheduling-container .close {
+  width: 40px;
+  height: 40px;
+  float: right;
+  margin: 20px 0;
+  font-size: 1.3rem;
+  color: var(--dull-black);
+  /* background-color: green; */
+}
+
+.scheduling-container .close:hover {
+  cursor: pointer;
+  color: var(--secondary-color);
+}
+
+.scheduling-container .light-heading {
+  font-size: 2rem;
+  display: inline-block;
+  margin-top: 50px;
+  font-weight: 300;
+}
+
+form .container {
+  width: 100%;
+}
+
+form .container .date {
+  width: 60%;
+  margin-right: 10px;
+  position: relative;
+}
+
+form .container .time {
+  width: 40%;
+  position: relative;
+}
+
+#date-picker,
+#time-picker {
+  position: relative !important;
+}
+
+form .container .date i,
+form .container .time i {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-40%);
+  font-size: 0.8rem;
+  color: var(--secondary-color);
+}
+
+form .container label {
+  display: block;
+  margin-bottom: 10px;
+}
+
+form .container input,
+form .container select {
+  width: 100%;
+  height: 40px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 5px;
+  padding: 0 10px;
+  font-family: inherit;
+  position: relative;
+}
+
+form .container input:focus,
+form .container select:focus {
+  outline: 1px solid var(--secondary-color);
+}
+
+/* form .container input[type="date"]::-webkit-calendar-picker-indicator {
+  display: none;
+  -webkit-appearance: none;
+}
+
+form .container input[type="time"]::-webkit-calendar-picker-indicator {
+  display: none;
+  -webkit-appearance: none;
+} */
+
+/* make the native arrow invisible and stretch it over the whole field so you can click anywhere in the input field to trigger the native datepicker*/
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  height: auto;
+  color: transparent;
+  background: transparent;
+}
+
+/* adjust increase/decrease button */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-inner-spin-button {
+  z-index: 1;
+}
+
+form .reminder {
+  margin: 15px 0;
+}
+
+form .reminder input {
+  margin-right: 10px;
+}
+
+.event-details {
+  margin-top: 50px;
+}
+
+.event-details .header {
+  font-weight: bold;
+  font-size: 0.8rem;
+}
+
+.event-details hr {
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.details-container {
+  margin: 20px 0;
+}
+
+.details-container .detail div:first-child {
+  width: 100px;
+}
+
+.details-container .detail div:last-child {
+  width: calc(100% - 110px);
+}
+
+.details-container .detail input,
+.details-container .detail textarea {
+  width: 100%;
+  height: 40px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 5px;
+  padding: 0 10px;
+  font-family: inherit;
+  margin-bottom: 20px;
+}
+
+.details-container .detail label i {
+  display: inline-block;
+  transform: translateY(2px);
+  margin-right: 5px;
+}
+
+.details-container .detail input:focus,
+.details-container .detail textarea:focus {
+  outline: 1px solid var(--secondary-color);
+}
+
+.details-container .detail textarea {
+  padding: 10px;
+  height: 70px;
+  resize: none;
+}
+
+form button {
+  outline: none;
+  border: none;
+  padding: 5px 20px;
+  background-color: var(--secondary-color);
+  color: white;
+  font-weight: bold;
+  font-family: inherit;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+form button:hover {
+  background-color: var(--pure-blue);
+}
+
+form button i {
+  display: inline-block;
+  transform: translateY(2px);
+  margin-right: 5px;
+}
+
+#defaulted-installments,
+#defaulted-loans {
+  display: none;
+}
+
+
+.buttons {
+  width: 80%;
+  margin: 0 auto;
+}
+
+.buttons button {
+  width: calc(100% / 2 - 10px);
+  margin: 0;
+  padding: 10px 0;
+  border: none;
+  background-color: var(--secondary-color);
+  color: white;
+  font-weight: 600;
+  font-family: inherit;
+  border-radius: 5px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.buttons .btn-danger {
+  background-color: red;
+}
+
+
+/* Adding new member css */
+#members-modal form {
+  width: 100%;
+  margin: 40px 0;
+}
+
+#members-modal form .inputs-container .input-container {
+  width: calc(100% / 2 - 10px);
+  margin-bottom: 15px;
+}
+
+#members-modal form .inputs-container label {
+  font-size: 0.8rem;
+  color: var(--dull-black);
+}
+
+#members-modal form .inputs-container input {
+  width: 100%;
+  height: 40px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 5px;
+  padding: 0 10px;
+  font-family: inherit;
+}
+
+#members-modal form .inputs-container input:focus {
+  outline: 1px solid var(--secondary-color);
+}
+
+#members-modal form .button {
+  width: fit-content;
+}
+
+#members-modal form .button button {
+  border-radius: 7px;
+}
+
+#members-collections-data tr:hover,
+#create_approved_loans tr:hover {
+  color: var(--mid-color-2);
+}
+
+#create_approved_loans tr select,
+#create_approved_loans tr input {
+  width: 100%;
+}
+
+#members-collections-data .button,
+#create_approved_loans .button {
+  margin-top: 40px;
+}
+
+#members-collections-data .button button,
+#create_approved_loans .button button {
+  border-radius: 7px;
+  width: fit-content;
+}
+
+
+.tab-sections .row {
+  font-size: 0.7rem !important;
+}
+
+.tab-sections .loans-rows div {
+  width: calc(100% / 14);
+}
+
+.group-settings-container {
+  position: relative;
+}
+
+/* Updating of group */
+.group-settings-container .group-config-button {
+  background-color: #e5e5e5;
+  height: 35px;
+  border-radius: 7px;
+  padding: 0 10px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.group-settings-container .group-config-button p i {
+  display: inline-block;
+  transform: translateY(2px);
+  margin-right: 5px;
+}
+
+.group-settings-container .group-config-button:hover {
+  background-color: var(--dull-blue);
+  color: var(--secondary-color);
+}
+
+/* Update overlay */
+.update-group-overlay {
+  position: absolute;
+  top: 0;
+  right: 150px;
+  width: 400px;
+  min-height: 400px;
+  background-color: var(--mid-color-1);
+  border-radius: 7px;
+  padding: 20px;
+  box-shadow: 0px 5px 15px rgba(0, 0, 0, 0.3);
+  z-index: 1;
+  transition: 0.4s;
+}
+
+.update-group-overlay .update-header i {
+  display: inline-block;
+  transform: translateY(2px);
+  margin-right: 5px;
+}
+
+.update-group-overlay::after {
+  content: "";
+  position: absolute;
+  top: 20px;
+  right: -10px;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 10px solid var(--mid-color-1);
+}
+
+.update-group-overlay form .inputs-container {
+  margin-bottom: 10px !important;
+}
+
+.update-group-overlay form label {
+  font-size: 0.8rem;
+  color: var(--dull-black);
+}
+
+.update-group-overlay form .button button {
+  border-radius: 7px;
+  margin-top: 30px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}

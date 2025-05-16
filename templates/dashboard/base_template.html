@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<!--[if lt IE 7]>      <html class="no-js lt-ie9 lt-ie8 lt-ie7"> <![endif]-->
+<!--[if IE 7]>         <html class="no-js lt-ie9 lt-ie8"> <![endif]-->
+<!--[if IE 8]>         <html class="no-js lt-ie9"> <![endif]-->
+<!--[if gt IE 8]>      <html class="no-js"> <![endif]-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>{% block title %}{% endblock %}</title>
+    <meta name="description" content="" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- Favicon icons start -->
+    <link
+      rel="icon"
+      type="image/png"
+      {% if companies and companies.attachments and companies.attachments.favicon %}
+        href="{{ url_for('static', filename='uploads/' + companies.attachments.favicon) }}"
+      {% else %}
+        href="/static/images/favicon/favicon.ico"
+      {% endif %}
+      sizes="32x32"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      {% if companies and companies.attachments and companies.attachments.favicon %}
+        href="{{ url_for('static', filename='uploads/' + companies.attachments.favicon) }}"
+      {% else %}
+        href="/static/images/favicon/favicon.ico"
+      {% endif %}
+      sizes="16x16"
+    />
+    <!-- Favicon icons end -->
+
+    {% block priotized_styles %} {% endblock %}
+    <!-- Global css -->
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/global.css') }}"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard/layout.css') }}" />
+
+    <!-- This page css -->
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/dashboard/components/spinner.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/dashboard/index/default.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/dashboard/index/home.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/dashboard/summary_drawer/summary_drawer.css') }}"
+    />
+    <!-- <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard/components/payment_details.css') }}"> -->
+
+    <!-- Custom select -->
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/dashboard/components/custom_dropdown.css') }}"
+    />
+
+    {% block styles %} {% endblock %}
+    <link rel='stylesheet' href='https://cdn-uicons.flaticon.com/2.1.0/uicons-regular-straight/css/uicons-regular-straight.css'>
+
+    <!-- Google font links -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Icons css -->
+    <!--  <link rel='stylesheet' href='https://cdn-uicons.flaticon.com/uicons-regular-rounded/css/uicons-regular-rounded.css'>-->
+    <!-- <link rel='stylesheet' href='https://cdn-uicons.flaticon.com/uicons-regular-straight/css/uicons-regular-straight.css'> -->
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/uicons-regular-straight/css/uicons-regular-straight.css') }}"
+    />
+    <!-- <link rel='stylesheet' href='https://cdn-uicons.flaticon.com/uicons-bold-straight/css/uicons-bold-straight.css'> -->
+    <!-- Calender -->
+    <!-- <link
+      rel="stylesheet"
+      type="text/css"
+      href="https://npmcdn.com/flatpickr/dist/themes/dark.css"
+    /> -->
+
+    <!-- Required: Base styles -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <!-- Required: Dark theme -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+    
+  </head>
+
+  <body>
+    <!--[if lt IE 7]>
+      <p class="browsehappy">
+        You are using an <strong>outdated</strong> browser. Please
+        <a href="#">upgrade your browser</a> to improve your experience.
+      </p>
+    <![endif]-->
+    {% include '/components/summary_drawer/summary_drawer.html' %}
+
+    <!-- Add before dashboard-main section -->
+    <div class="menu-toggle" onclick="toggleSidebar()">
+      <i class="fi fi-rs-menu-burger"></i>
+    </div>
+
+    <div class="mobile-overlay" onclick="toggleSidebar()"></div>
+
+    <section class="dashboard-main flex-row">
+      <!-- Section where the navigation is displayed  -->
+      <section class="sec-l">
+        <div class="sticky" style="border: none">
+          <a href="/home">
+            <div class="logo">
+              {% if companies and companies.attachments and companies.attachments.company_logo %}
+                      <img src="{{ url_for('static', filename='uploads/' + companies.attachments.company_logo) }}" alt="Company Logo" />
+              {% else %}
+                      <img src="{{ url_for('static', filename='images/your_logo.png') }}" alt="YOUR COMPANY LOGO">
+              {% endif %}
+            </div>
+          </a>
+        </div>
+        {% block links %} {% endblock %}
+      </section>
+
+      <!-- Top navigation with date and user -->
+      <section class="sec-r">
+        <div class="dashboard-top">
+          <div
+            style="width: 97%; margin: 0 auto"
+            class="flex-row-space-between vert-hor-center"
+          >
+            <div class="date fs-0-8" style="min-width: 130px">
+              <p class="bold">Date:</p>
+              <p class="dull-black">
+                {% if current_user.recommendations %} {% set date =
+                current_user.recommendations.date %} {% set split_date =
+                date.split(' ') %}
+                <span
+                  >{{ split_date[0][:3] }}, {{split_date[1:]|join(' ')}}</span
+                >
+                {% endif %}
+              </p>
+            </div>
+            <div class="page-navigation-links">
+              {% block top_bar_links %} {% endblock %}
+            </div>
+
+            {% if member %}
+            <span></span>
+            {% else %} 
+            {% set can_view_all_data = current_user.permissions and current_user.permissions.all_branches_data %}
+            {% set privilaged_user = (current_user and
+              current_user.user_group and current_user.user_group.initials.lower()
+              == 'admin') or can_view_all_data %}
+            <!-- {% set default_view = 'all' if privilaged_user else 'branch' %} -->
+            
+
+            {% set branch_level_privilaged = (current_user and
+                current_user.user_group and current_user.user_group.name.lower()
+                == 'team leader') or can_view_all_data or (current_user and
+                current_user.user_group and current_user.user_group.initials.lower()
+                == 'tl')%}
+                
+            {% set default_view = 'all' if privilaged_user else 'branch' if branch_level_privilaged else 'team' %}
+            {% set switch_view = session.get('view_type', default_view) %}
+            <!-- <div
+              class="{{'switch-user-view-one' if (switch_view == 'all') else 'switch-user-view-two' if (switch_view == 'branch') else 'switch-user-view-thr'}} flex-row-space-between vert-hor-center"
+              onclick="toggleModalVisibility('open-switch-view');"
+            >
+              <div
+                class="{{'iconone' if (switch_view == 'all') else 'icontwo' if (switch_view == 'branch') else 'iconthr'}} flex-col-center vert-hor-center"
+              >
+                <i
+                  class="{{'fi fi-rs-home' if (switch_view == 'all') else 'fi fi-rs-bank' if (switch_view == 'branch') else 'fi fi-rs-users'}}"
+                ></i>
+              </div>
+              <div class="user-details fs-0-8">
+                <p class="dull-black semi-bold">Switch view</p>
+                <p class="bold">Viewing {{switch_view|title}}</p>
+              </div>
+            </div> -->
+            <div
+              class="modal flex-col-center vert-hor-center modal-hidden"
+              id="open-switch-view"
+            >
+              <div
+                class="overlay"
+                onclick="toggleModalVisibility('open-switch-view');"
+              ></div>
+              <div
+                class="close-button flex-col-center vert-hor-center"
+                onclick="toggleModalVisibility('open-switch-view');"
+              >
+                <i class="fi fi-rs-cross"></i>
+              </div>
+              <div
+                class="content-container vert-hor-center"
+                style="min-height: 30%"
+              >
+                <p class="fs-1-2 bold">Switch content</p>
+                <p
+                  style="
+                    border-bottom: 1px solid lightgray;
+                    padding-bottom: 15px;
+                  "
+                >
+                  Currently viewing - ({{switch_view|upper}} content)
+                </p>
+                <div class="hintBoxIndividualBlue" style="margin-top: 20px">
+                  <div class="hintBoxIndividualTxt" style="width: 100%">
+                    All data will be filtered by the selected view.
+                  </div>
+                </div>
+                {% if privilaged_user %}
+                <div class="navigate-many-loans">
+                  {% set current_view = session.get('view_type', 'branch') %}
+                  <div class="view-option {{ 'active' if current_view == 'branch' }}">
+                    <div class="view-selector" onclick="toggleBranchSelector()">
+                      <i class="fi fi-rs-bank"></i> 
+                      <span>View Content by Branch</span>
+                      <span class="selected-branch">
+                        ({{ session.get('selected_branch_name', current_user.branch.name if current_user.branch else 'Select Branch') }})
+                      </span>
+                      <i class="fi fi-rs-angle-small-down"></i>
+                    </div>
+                    <div class="branch-selector" id="branchSelector" style="display: none;">
+                      <!-- User's own branch first -->
+                      <div class="branch-option" onclick="selectBranch('{{ current_user.branch.id }}', '{{ current_user.branch.name }}')">
+                        <i class="fi fi-rs-marker"></i> {{ current_user.branch.name }} (My Branch)
+                      </div>
+                      <!-- Other branches -->
+                      {% for branch in branches %}
+                        {% if branch.id != current_user.branch.id %}
+                        <div class="branch-option" onclick="selectBranch('{{ branch.id }}', '{{ branch.name }}')">
+                          <i class="fi fi-rs-building"></i> {{ branch.name }}
+                        </div>
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                  </div>
+
+                  <div class="view-option {{ 'active' if current_view == 'team' }}">
+                      <div class="view-selector" onclick="toggleTeamSelector()">
+                          <i class="fi fi-rs-users"></i> 
+                          <span>View Content by Team</span>
+                          <span class="selected-team">
+                              ({{ session.get('selected_team_name', current_user.bdos_in_team.name if current_user.bdos_in_team else 'Select Team') }})
+                          </span>
+                          <i class="fi fi-rs-angle-small-down"></i>
+                      </div>
+                      <div class="team-selector" id="teamSelector" style="display: none;">
+                          <!-- User's own team first -->
+                          {% if current_user.bdos_in_team %}
+                          <div class="team-option" onclick="selectTeam('{{ current_user.bdos_in_team.id }}', '{{ current_user.bdos_in_team.name }}')">
+                              <i class="fi fi-rs-marker"></i> {{ current_user.bdos_in_team.name }} (My Team)
+                          </div>
+                          {% endif %}
+                          <!-- Other teams in the same branch -->
+                          {% for team in teams %}
+                              {% if team.id != current_user.bdos_in_team.id %}
+                              <div class="team-option" onclick="selectTeam('{{ team.id }}', '{{ team.name }}')">
+                                  <i class="fi fi-rs-users"></i> {{ team.name }}
+                              </div>
+                              {% endif %}
+                          {% endfor %}
+                      </div>
+                  </div>
+
+                  {#<div class="{{ 'active' if current_view == 'team' }}" onclick="switchView('team')">
+                    <i class="fi fi-rs-users"></i> 
+                    View Content by Team 
+                    ({{current_user.bdos_in_team.name if current_user.bdos_in_team else 'User has no team'}})
+                  </div>#}
+
+                  <div class="{{ 'active' if current_view == 'all' }}" onclick="switchView('all')">
+                    <i class="fi fi-rs-home"></i> View All Content 
+                  </div>
+                </div>
+                {% else %}
+                {% set branch_level_privilaged = (current_user and
+                    current_user.user_group and current_user.user_group.name.lower()
+                    == 'team leader') or can_view_all_data or (current_user and
+                    current_user.user_group and current_user.user_group.initials.lower()
+                    == 'tl')%}
+                {% set default_view = 'branch' if branch_level_privilaged else 'team' %}
+                <div class="navigate-many-loans">
+                  {% set current_view = session.get('view_type', default_view) %}
+                  <div class="{{ 'active' if current_view == 'branch' }}" onclick="switchView('branch')">
+                    <i class="fi fi-rs-bank"></i> View Content by Branch ({{current_user.branch.name if current_user.branch else 'User has no branch'}})
+                  </div>
+                  <!-- Team view option with selector for branch_level_privilaged -->
+                  {% if branch_level_privilaged %}
+                    <div class="view-option {{ 'active' if current_view == 'team' }}">
+                          <div class="view-selector" onclick="toggleTeamSelector()">
+                              <i class="fi fi-rs-users"></i> 
+                              <span>View Content by Team</span>
+                              <span class="selected-team">
+                                  ({{ session.get('selected_team_name', current_user.bdos_in_team.name if current_user.bdos_in_team else 'Select Team') }})
+                              </span>
+                              <i class="fi fi-rs-angle-small-down"></i>
+                          </div>
+                          <div class="team-selector" id="teamSelector" style="display: none;">
+                              <!-- User's own team first -->
+                              {% if current_user.bdos_in_team %}
+                              <div class="team-option" onclick="selectTeam('{{ current_user.bdos_in_team.id }}', '{{ current_user.bdos_in_team.name }}')">
+                                  <i class="fi fi-rs-marker"></i> {{ current_user.bdos_in_team.name }} (My Team)
+                              </div>
+                              {% endif %}
+                              <!-- Other teams in same branch -->
+                              {% for team in teams %}
+                                  {% if team.id != current_user.bdos_in_team.id and team.branch_id == current_user.branch_id %}
+                                  <div class="team-option" onclick="selectTeam('{{ team.id }}', '{{ team.name }}')">
+                                      <i class="fi fi-rs-users"></i> {{ team.name }}
+                                  </div>
+                                  {% endif %}
+                              {% endfor %}
+                          </div>
+                    </div>
+                    {% else %}
+                      <!-- Regular team view for non-privileged users -->
+                      <div class="{{ 'active' if current_view == 'team' }}" onclick="switchView('team')">
+                          <i class="fi fi-rs-users"></i> View Content by Team 
+                          ({{current_user.bdos_in_team.name if current_user.bdos_in_team else 'User has no team'}})
+                      </div>
+                  {% endif %}
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            {% endif %}
+
+            <div class="user flex-row-space-between vert-hor-center">
+              <div class="icon flex-col-center vert-hor-center">
+                <i class="fi fi-rs-man-head"></i>
+              </div>
+              <div class="user-details fs-0-8">
+                {% set names_array = current_user.name.split(' ') %} {% set
+                first_name = names_array[0] %}
+                <p class="dull-black semi-bold">{{ first_name|capitalize }}</p>
+                <p class="bold">{{ current_user.user_group.initials|upper }}</p>
+              </div>
+              <div class="carret">
+                <i class="fi fi-rs-angle-small-down"></i>
+              </div>
+              <div class="links flex-col-left">
+                <a href="/dashboard/users/{{current_user.id}}">
+                  <p class="dull-black">
+                    <i class="fi fi-rs-user"></i> Profile
+                  </p>
+                </a>
+                <a href="/logout">
+                  <p class="dull-black">
+                    <i class="fi fi-rs-sign-out-alt"></i> Logout
+                  </p>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <section class="container">
+          <!-- ANY CONTENT ON THE RIGHT SHOULD GO INSIDE THIS CONTENT SECTION -->
+
+          <section class="content">{% block content %} {% endblock %}</section>
+        </section>
+      </section>
+    </section>
+
+    <section class="notification hidden" id="notification">
+      <div class="container flex-row-space-between vert-hor-center">
+        <div class="notification-content-text">
+          <p>Success</p>
+        </div>
+        <div
+          class="icon flex-col-center vert-hor-center"
+          onclick="toggleCloseNotification();"
+        >
+          <i class="fi fi-rs-cross"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCRIPTS -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="{{ url_for('static', filename='js/global.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/navigation.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/summary_drawer.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/components/custom_dropdown.js') }}"></script>
+    {% block scripts %} {% endblock %}
+    <script src="{{ url_for('static', filename='js/bundle.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/dashboard/layout.js') }}"></script>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/bcakenya/public_html/newbca
+    - /bin/cp -R * $DEPLOYPATH

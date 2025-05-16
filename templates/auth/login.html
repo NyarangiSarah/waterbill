@@ -1,0 +1,92 @@
+{% extends '/auth/auth_base.html' %} {% block content %}
+<section class="main">
+  <div class="container flex-row">
+    <div class="sec-l">
+      <div class="logo">
+        {% if companies and companies.attachments and companies.attachments.company_logo %}
+          <img src="{{ url_for('static', filename='uploads/' + companies.attachments.company_logo) }}" alt="Company Logo" />
+        {% else %}
+          <img src="{{ url_for('static', filename='images/your_logo.png') }}" alt="LOGIN">
+        {% endif %}
+      </div>
+      <h1>{{ companies.name if companies else 'SYSTEM NAME' }}<br />System</h1>
+    </div>
+    <div class="sec-r">
+      <div class="reg-icon">
+        <img
+          src="{{ url_for('static', filename='images/icons/user.svg') }}"
+          alt="user"
+        />
+      </div>
+      <h1>Login</h1>
+      {% set form_action = '/login?next='~next|urlencode if next else '/login'
+      %}
+      <form method="post" action="{{ form_action }}" id="login-form">
+        <div>
+          <i class="fi fi-rs-envelope"></i>
+          <input
+            type="email"
+            name="email"
+            placeholder="Email"
+            autocomplete="off"
+            autofill="off"
+            required
+          />
+        </div>
+        <div>
+          <i class="fi fi-rs-lock"></i>
+          <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            autocomplete="new-password"
+            autofill="off"
+            required
+          />
+        </div>
+        <div>
+          <a href="/auth/forgotpassword">Forgot password?</a>
+        </div>
+        <div class="flex-row-space-between vert-hor-center">
+          <div>
+            <!-- <a href="/register">Create an account</a> -->
+          </div>
+          <div class="button" style="width: 200px">
+            <button type="button" name="login" onclick="loggingInButton(this);">
+              <span>Login <i class="fi fi-rs-arrow-right"></i></span>
+            </button>
+          </div>
+        </div>
+        <!-- <div>
+            <p class="txt-align-right">Forgot password?</p>
+          </div> -->
+      </form>
+    </div>
+  </div>
+</section>
+<section
+  id="notification"
+  class="notification fs-0-8 flex-row-center {% if not messages %} hidden {% endif %} {% if messages and messages.errors %} error {% elif messages and messages.success %} success {% endif %}"
+>
+  <div class="details">
+    {% if messages and messages.errors %}
+    <p style="margin-right: 20px">
+      Please fix the following errors and try again
+    </p>
+    <ul>
+      {% for message in messages.errors %}
+      <li>{{ message }}</li>
+      {% endfor %}
+    </ul>
+    {% elif messages and messages.success %}
+    <p>{{ messages.success }}</p>
+    {% endif %}
+  </div>
+  <div
+    class="icon flex-col-center vert-hor-center"
+    onclick="toggleCloseNotification();"
+  >
+    <i class="fi fi-rs-cross"></i>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,619 @@
+<!-- LOANS MAIN SECTION -->
+<div id="summary-drawer-loans" class="hide">
+  <!-- Loans due in 7 days -->
+  <div class="summary-drawer-loans-due-in-7-days hide">
+    <div class="list">
+      {% if not loans_due_in_7_days %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No loans due in 7 days.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount disbursed</td>
+            <td>Repayment amount</td>
+            <td>Amount paid</td>
+            <td>Date disbursed</td>
+            <td>Due date</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in loans_due_in_7_days %}
+          {% set amount_paid = (loan.amount_repayable - loan.balance) + loan.loan_processing_fee + loan.loan_insurance_fee %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int|format_number}}</td>
+            <td>{{loan.amount_repayable|round|int|format_number}}</td>
+            <td>{{amount_paid|round|int|format_number}}</td>
+            <td>{{loan.disbursed_at|format_date('%d/%m/%Y') }}</td>
+            <td>{{loan.repayment_date.strftime('%d/%m/%Y')}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Loans due in 3 days -->
+  <div class="summary-drawer-loans-due-in-3-days hide">
+    <div class="list">
+      {% if not loans_due_in_3_days %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No loans due in 3 days.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount disbursed</td>
+            <td>Repayment amount</td>
+            <td>Amount paid</td>
+            <td>Date disbursed</td>
+            <td>Due date</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in loans_due_in_3_days %}
+          {% set amount_paid = (loan.amount_repayable - loan.balance) + loan.loan_processing_fee + loan.loan_insurance_fee %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int|format_number}}</td>
+            <td>{{loan.amount_repayable|round|int|format_number}}</td>
+            <td>{{amount_paid|round|int|format_number}}</td>
+            <td>{{loan.disbursed_at|format_date('%d/%m/%Y') }}</td>
+            <td>{{loan.repayment_date.strftime('%d/%m/%Y')}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Loans due today -->
+  <div class="summary-drawer-loans-due-today hide">
+    <div class="list">
+      {% if not loans_due_today %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No loans due today.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount disbursed</td>
+            <td>Repayment amount</td>
+            <td>Amount paid</td>
+            <td>Date disbursed</td>
+            <td>Due date</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in loans_due_today %}
+          {% set amount_paid = (loan.amount_repayable - loan.balance) + loan.loan_processing_fee + loan.loan_insurance_fee %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int|format_number}}</td>
+            <td>{{loan.amount_repayable|round|int|format_number}}</td>
+            <td>{{amount_paid|round|int|format_number}}</td>
+            <td>{{loan.disbursed_at|format_date('%d/%m/%Y') }}</td>
+            <td>{{loan.repayment_date.strftime('%d/%m/%Y')}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Loans defaulted yesterday -->
+  <div class="summary-drawer-loans-defaulted-yesterday hide">
+    <div class="list">
+      {% if not loans_defaulted_yesterday %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No loans defaulted yesterday.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount disbursed</td>
+            <td>Repayment amount</td>
+            <td>Amount paid</td>
+            <td>Date disbursed</td>
+            <td>Due date</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in loans_defaulted_yesterday %}
+          {% set amount_paid = (loan.amount_repayable - loan.balance) + loan.loan_processing_fee + loan.loan_insurance_fee %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int|format_number}}</td>
+            <td>{{loan.amount_repayable|round|int|format_number}}</td>
+            <td>{{amount_paid|round|int|format_number}}</td>
+            <td>{{loan.disbursed_at|format_date('%d/%m/%Y') }}</td>
+            <td>{{loan.repayment_date.strftime('%d/%m/%Y')}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Loans defaulted this week -->
+  <div class="summary-drawer-loans-defaulted-this-week">
+    <div class="list">
+      {% if not loans_defaulted_this_week %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No loans defaulted this week.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount disbursed</td>
+            <td>Repayment amount</td>
+            <td>Amount paid</td>
+            <td>Date disbursed</td>
+            <td>Due date</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in loans_defaulted_this_week %}
+          {% set amount_paid = (loan.amount_repayable - loan.balance) + loan.loan_processing_fee + loan.loan_insurance_fee %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int|format_number}}</td>
+            <td>{{loan.amount_repayable|round|int|format_number}}</td>
+            <td>{{amount_paid|round|int|format_number}}</td>
+            <td>{{loan.disbursed_at|format_date('%d/%m/%Y') }}</td>
+            <td>{{loan.repayment_date.strftime('%d/%m/%Y')}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- All defaulted -->
+  <div class="summary-drawer-loans-all-defaulted hide">
+    <div class="list">
+      {% if not defaulted_loans %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No defaulted loans.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount disbursed</td>
+            <td>Repayment amount</td>
+            <td>Amount paid</td>
+            <td>Date disbursed</td>
+            <td>Expected date</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in defaulted_loans %}
+          {% set amount_paid = (loan.amount_repayable - loan.balance) + loan.loan_processing_fee + loan.loan_insurance_fee %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int|format_number}}</td>
+            <td>{{loan.amount_repayable|round|int|format_number}}</td>
+            <td>{{amount_paid|round|int|format_number}}</td>
+            <td>{{loan.disbursed_at|format_date('%d/%m/%Y') }}</td>
+            <td>{{loan.repayment_date.strftime('%d/%m/%Y')}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Loans pending approval by BM-->
+  <div class="summary-drawer-loans-pending-approval-bm hide">
+    <div class="list">
+      {% if not loans_pending_bm_approval %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No loans pending approval by BM.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;" class="left-names">
+        <thead>
+          <tr>
+            <td class="action-icon">Action</td>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount Requesting</td>
+            <td>Date requested</td>
+            <td>Cash collateral</td>
+            <td>Group</td>
+            <td>Group ID</td>
+            <td>BDO</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in loans_pending_bm_approval %}
+          {% set bdo = loan.group_member.group.bdo|get_user_from_id %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td class="action-icon"><i class="fi fi-rs-settings"></i></td>
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int}}</td>
+            <td>{{loan.created_at.strftime('%d/%m/%Y')}}</td>
+            <td>{{loan.group_member.id_no}}</td>
+            <td>{{loan.group_member.group.name}}</td>
+            <td>{{loan.group_member.group.id}}</td>
+            <td>{{bdo.name}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Loans pending approval by CM-->
+  <div class="summary-drawer-loans-pending-approval-cm hide">
+    <div class="list">
+      {% if not loans_pending_cm_approval %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No loans pending approval by HQ.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;" class="left-names">
+        <thead>
+          <tr>
+            <td class="action-icon">Action</td>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount Requesting</td>
+            <td>Date requested</td>
+            <td>Cash collateral</td>
+            <td>Group</td>
+            <td>Group ID</td>
+            <td>BDO</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in loans_pending_cm_approval %}
+          {% set bdo = loan.group_member.group.bdo|get_user_from_id %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td class="action-icon"><i class="fi fi-rs-settings"></i></td>
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int}}</td>
+            <td>{{loan.created_at.strftime('%d/%m/%Y')}}</td>
+            <td>{{loan.group_member.id_no}}</td>
+            <td>{{loan.group_member.group.name}}</td>
+            <td>{{loan.group_member.group.id}}</td>
+            <td>{{bdo.name}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Loans pending approval -->
+  <div class="summary-drawer-loans-pending-approval hide">
+    <div class="list">
+      {% if not loans_pending_approval %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No loans pending approval.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount Requesting</td>
+            <td>Date requested</td>
+            <td>Cash collateral</td>
+            <td>Group</td>
+            <td>Group ID</td>
+            <td>BDO</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in loans_pending_approval %}
+          {% set bdo = loan.group_member.group.bdo|get_user_from_id %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int}}</td>
+            <td>{{loan.created_at.strftime('%d/%m/%Y')}}</td>
+            <td>{{loan.group_member.id_no}}</td>
+            <td>{{loan.group_member.group.name}}</td>
+            <td>{{loan.group_member.group.id}}</td>
+            <td>{{bdo.name}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Loans pending disbursement -->
+  <div class="summary-drawer-loans-pending-disbursement hide">
+    <div class="list">
+      {% if not loans_pending_disbursement %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No loans pending disbursement.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;" class="left-names">
+        <thead>
+          <tr>
+            <td class="action-icon">Action</td>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount Requesting</td>
+            <td>Date requested</td>
+            <td>Cash collateral</td>
+            <td>Group</td>
+            <td>Group ID</td>
+            <td>BDO</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in loans_pending_disbursement %}
+          {% set bdo = loan.group_member.group.bdo|get_user_from_id %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td class="action-icon"><i class="fi fi-rs-settings"></i></td>
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int}}</td>
+            <td>{{loan.created_at.strftime('%d/%m/%Y')}}</td>
+            <td>{{loan.group_member.id_no}}</td>
+            <td>{{loan.group_member.group.name}}</td>
+            <td>{{loan.group_member.group.id}}</td>
+            <td>{{bdo.name}}</td>
+          </tr>
+          {% endfor %}
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- All active -->
+  <div class="summary-drawer-loans-active hide">
+    <div class="list">
+      {% if not active_loans %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No active loans.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount disbursed</td>
+            <td>Repayment amount</td>
+            <td>Amount paid</td>
+            <td>Date disbursed</td>
+            <td>Due date</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in active_loans %}
+          {% set amount_paid = (loan.amount_repayable - loan.balance) + loan.loan_processing_fee + loan.loan_insurance_fee %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int|format_number}}</td>
+            <td>{{loan.amount_repayable|round|int|format_number}}</td>
+            <td>{{amount_paid|round|int|format_number}}</td>
+            <td>{{loan.disbursed_at|format_date('%d/%m/%Y') }}</td>
+            <td>{{loan.repayment_date.strftime('%d/%m/%Y')}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+
+  <!-- All declined -->
+  <div class="summary-drawer-loans-declined hide">
+    <div class="list">
+      {% if not declined_loans %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No loans declined loans.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount Requesting</td>
+            <td>Date requested</td>
+            <td>Cash collateral</td>
+            <td>BDO</td>
+            <td>Updated by</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in declined_loans %}
+          {% set bdo = loan.group_member%}
+          <tr data-href="/loans/{{loan.id}}">
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int}}</td>
+            <td>{{loan.created_at|format_date('%d/%m/%Y')}}</td>
+            <td>{{loan.cash_collateral|round|int|format_number}}</td>
+            <td>{{loan.group.bdo.name}}</td>
+            <td>{{loan.user.name}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- All uncreated loans -->
+  <div class="summary-drawer-loans-uncreated hide">
+    <div class="list">
+      {% if not uncreated_loans %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No uncreated loans.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount Requesting</td>
+            <td>Date requested</td>
+            <td>Group name</td>
+            <td>Group ID</td>
+            <td>BDO</td>
+            <td>Meeting ref</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in uncreated_loans %}
+          {% set member = loan.member_id|member_from_id_no%}
+          <tr data-href="/loans/new/{{loan.id}}">
+            <td>{{member.name}}</td>
+            <td>{{member.phone}}</td>
+            <td>{{loan.amount_proposed|round|int}}</td>
+            <td>{{loan.created_at.strftime('%d/%m/%Y')}}</td>
+            <td>{{loan.group.name}}</td>
+            <td>{{loan.group.id}}</td>
+            <td>{{loan.group.admin.name}}</td>
+            <td>{{loan.meeting_id if loan.meeting_id else '-'}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- All loans -->
+  <div class="summary-drawer-loans-all hide">
+    <div class="list">
+      {% if not all_loans %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No loans data found.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount disbursed</td>
+            <td>Repayment amount</td>
+            <td>Amount paid</td>
+            <td>Date disbursed</td>
+            <td>Expected date</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in all_loans %}
+          {% set amount_paid = (loan.amount_repayable - loan.balance) + loan.loan_processing_fee + loan.loan_insurance_fee %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int|format_number}}</td>
+            <td>{{loan.amount_repayable|round|int|format_number}}</td>
+            <td>{{amount_paid|round|int|format_number}}</td>
+            <td>{{loan.disbursed_at|format_date('%d/%m/%Y') if loan.disbursed_at else '-' }}</td>
+            <td>{{loan.repayment_date.strftime('%d/%m/%Y') if loan.disbursed_at else '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- All closed loans -->
+  <div class="summary-drawer-loans-closed hide">
+    <div class="list">
+      {% if not closed_loans %}
+      <div style="height: 40vh;" class="flex-col-center vert-hor-center no-data">
+        {%  set info_text = 'No closed loans.' %}
+        {% include '/components/info.html' %}
+      </div>
+      {% else %}
+      <table cellpadding="0" cellspacing="0" style="border-spacing: 0 3px;">
+        <thead>
+          <tr>
+            <td>Name</td>
+            <td>Phone</td>
+            <td>Amount disbursed</td>
+            <td>Repayment amount</td>
+            <td>Amount paid</td>
+            <td>Date disbursed</td>
+            <td>Expected date</td>
+          </tr>
+        </thead>
+        <tbody class="clickable-rows with-hover td-height-37 bordered">
+          {% for loan in closed_loans %}
+          {% set amount_paid = loan.amount_repayable - loan.balance %}
+          <tr data-href="/loans/{{loan.id}}">
+            <td>{{loan.group_member.name}}</td>
+            <td>{{loan.group_member.phone}}</td>
+            <td>{{loan.amount|round|int|format_number}}</td>
+            <td>{{loan.amount_repayable|round|int|format_number}}</td>
+            <td>{{amount_paid|round|int|format_number}}</td>
+            <td>{{loan.disbursed_at|format_date('%d/%m/%Y') }}</td>
+            <td>{{loan.repayment_date.strftime('%d/%m/%Y')}}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+
+</div>

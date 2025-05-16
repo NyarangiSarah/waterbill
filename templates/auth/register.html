@@ -1,0 +1,75 @@
+{% extends '/auth/auth_base.html' %}
+
+{% block content %}
+<section class="main" style="height: 100vh; overflow: hidden;">
+  <div class="container flex-col-center vert-hor-center" style="width: 70%; height: 100%; margin: 0 auto;">
+    <div class="reg-icon">
+      <img src="{{ url_for('static', filename='images/icons/user.svg') }}" alt="user">
+    </div>
+    <h1 style="margin: 20px 0 0 0;" class="uppercase">Verify your registration</h1>
+    <p class="dull-black fs-0-8" style="margin-bottom: 30px;">Enter valid details to proceed</p>
+    <form id="validate_registration" method="post" class="flex-col-center vert-hor-center" style="width: 100%">
+      <div style="width: calc(100% / 2 - 20px);">
+        <!-- <div>
+            <i class="fi fi-rs-users-alt"></i>
+            <select name="user_type" id="user-type">
+              <option value="{% if messages %}{{ messages.data.user_type }}{% endif %}" selected>-- Select user type --
+              </option>
+              {% for user_group in user_groups %}
+              {% if user_group.initials|lower != 'admin' %}
+              <option value="{{ user_group.id }}">{{ user_group.name|capitalize }}</option>
+              {% endif %}
+              {% endfor %}
+            </select>
+            <i class="fi fi-rs-angle-small-down icon-after"></i>
+          </div>
+          <div>
+            <i class="fi fi-rs-building"></i>
+            <select name="branch" id="branch">
+              <option value="" selected>-- Select branch --</option>
+              {% for branch in branches %}
+              <option value="{{ branch.id }}">{{ branch.name|capitalize }}</option>
+              {% endfor %}
+            </select>
+            <i class="fi fi-rs-angle-small-down icon-after"></i>
+          </div> -->
+        <div>
+          <i class="fi fi-rs-envelope"></i>
+          <input type="email" name="email" placeholder="Email"
+            value="{% if messages %}{{ messages.data.email }}{% endif %}" required>
+        </div>
+        <div>
+          <i class="fi fi-rs-key"></i>
+          <input type="password" name="current_password" placeholder="Current password" required>
+        </div>
+        <div>
+          <i class="fi fi-rs-lock"></i>
+          <input type="password" name="new_password" placeholder="New password" required>
+        </div>
+        <div>
+          <i class="fi fi-rs-lock"></i>
+          <input type="password" name="confirm_password" placeholder="Confirm new password" required>
+        </div>
+        <div class="flex-row-right">
+          <div class="button">
+            <button type="button" onclick="confirmRegistration(this);">
+              <span>Register <i class="fi fi-rs-arrow-right"></i></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="notification hidden" id="notification">
+  <div class="container flex-row-space-between vert-hor-center">
+    <div class="notification-content-text">
+      <p>Success</p>
+    </div>
+    <div class="icon flex-col-center vert-hor-center" onclick="toggleCloseNotification();">
+      <i class="fi fi-rs-cross"></i>
+    </div>
+  </div>
+</section>
+{% endblock %}

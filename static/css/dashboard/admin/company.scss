@@ -1,0 +1,215 @@
+.content-container {
+    width: 40% !important;
+  }
+  
+  form {
+    margin-bottom: 10px;
+  
+    .input-container {
+      margin: 10px 0;
+  
+      label {
+        font-size: 0.8rem;
+        color: var(--dull-black);
+      }
+  
+      select,
+      input {
+        width: 100%;
+        height: 40px;
+        border-radius: 5px;
+        outline: none;
+        border: 1px solid #ccc;
+        padding: 0 10px;
+        font-family: inherit;
+      }
+  
+      select {
+        background: transparent;
+      }
+    }
+  
+    .button {
+      button {
+        border-radius: 5px;
+        font-weight: bold;
+        text-transform: capitalize;
+        font-size: 1rem;
+      }
+    }
+  }
+  
+  .w-5 {
+    td {
+      width: calc(100% / 5);
+    }
+  }
+  
+
+  #company-profile {
+    .profile-overview {
+      width: 25%;
+      height: 100%;
+  
+      hr {
+        width: 100%;
+        height: 1px;
+        margin: 15px 0;
+        border: none;
+        border-bottom: 1px solid rgb(201, 201, 201);
+      }
+  
+      .company-img-container {
+        position: relative;
+        width: 200px;
+        height: 200px;
+  
+        .company-img {
+          width: 100%;
+          height: 100%;
+          border-radius: 50%;
+          overflow: hidden;
+  
+          .image-display {
+            width: 100%;
+            height: 100%;
+  
+            img {
+              width: 100%;
+              height: 100%;
+              object-fit: cover;
+            }
+          }
+        }
+  
+        .edit-icon {
+          position: absolute;
+          bottom: 10px;
+          right: 10px;
+          background: var(--secondary-color);
+          border-radius: 50%;
+          width: 35px;
+          height: 35px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: 0.3s;
+  
+          &:hover {
+            background: var(--pure-blue);
+          }
+  
+          i {
+            color: white;
+            font-size: 20px;
+          }
+        }
+  
+        .image-preview {
+          margin-top: 10px;
+          max-width: 200px;
+          
+          img {
+            width: 100%;
+            border-radius: 5px;
+          }
+        }
+      }
+  
+      .company-name {
+        // margin: 0;
+        font-size: 1.3rem;
+        font-weight: bold;
+      }
+  
+      .sub-header {
+        .status {
+          background-color: rgb(40, 255, 40);
+          color: var(--mid-color-2);
+          padding: 5px 10px;
+          border-radius: 20px;
+          font-weight: bold;
+  
+          i {
+            display: inline-block;
+            transform: translateY(2px);
+            margin-right: 10px;
+          }
+        }
+  
+        .unverified {
+          background-color: rgb(255, 40, 69);
+          color: var(--mid-color-1);
+        }
+      }
+  
+      .buttons {
+        width: 90%;
+  
+        button {
+          width: 100%;
+          height: 35px;
+          cursor: pointer;
+          background-color: var(--secondary-color);
+          color: var(--mid-color-1);
+          border: none;
+          outline: none;
+          font-family: inherit;
+          border-radius: 5px;
+          transition: 0.3s;
+  
+          &:hover {
+            background-color: var(--pure-blue);
+          }
+  
+          i {
+            display: inline-block;
+            transform: translateY(2px);
+            margin-right: 5px;
+          }
+        }
+      }
+    }
+  
+    .company-details {
+      width: 80%;
+      padding: 0 10px;
+      border-left: 1px solid rgba(0, 0, 0, 0.1);
+  
+      form {
+        .input-containers {
+          .input-fields {
+            .field {
+              width: calc(50% - 20px);
+            }
+          }
+        }
+  
+        .buttons {
+          margin: 30px 0;
+  
+          button {
+            border-radius: 5px;
+            padding: 0 10px;
+            height: 35px;
+            margin: 0;
+            font-weight: 500;
+  
+            &:hover {
+              background-color: var(--pure-blue);
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  .offset-icons {
+    i {
+      display: inline-block;
+      transform: translateY(2px);
+    }
+  }
+  
+  

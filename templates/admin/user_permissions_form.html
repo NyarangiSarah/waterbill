@@ -1,0 +1,276 @@
+<form id="user-permissions-form">
+  <p class="bold secondary-color offset-icons"><i class="fi fi-rs-settings"></i> Functionality permissions</p>
+  <hr />
+  <p class="semi-bold">Member privileges</p>
+  <hr />
+  <div class="container">
+    <div class="flex-row-space-between vert-hor-center marg-b-20">
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="create_member" id="create_member"
+          {{'checked' if user.permissions and user.permissions.create_member}}>
+        <label for="create_member">Create member</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="edit_member" id="edit_member"
+          {{'checked' if user.permissions and user.permissions.edit_member}}>
+        <label for="edit_member">Edit member</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="appraise_member" id="appraise_member"
+          {{'checked' if user.permissions and user.permissions.appraise_member}}>
+        <label for="appraise_member">Appraise member</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="change_credit_limit" id="change_credit_limit"
+          {{'checked' if user.permissions and user.permissions.change_credit_limit}}>
+        <label for="change_credit_limit">Change Loan limit</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="issue_credit" id="issue_credit"
+          {{'checked' if user.permissions and user.permissions.issue_credit}}>
+        <label for="issue_credit">Issue credit</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="issue_debit" id="issue_debit"
+          {{'checked' if user.permissions and user.permissions.issue_debit}}>
+        <label for="issue_debit">Issue debit</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="retire_member" id="retire_member"
+          {{'checked' if user.permissions and user.permissions.retire_member}}>
+        <label for="retire_member">Retire member</label>
+      </div>
+    </div>
+    <div class="flex-row-space-between vert-hor-center marg-b-20">
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="use_collateral" id="use_collateral"
+          {{'checked' if user.permissions and user.permissions.use_collateral}}>
+        <label for="use_collateral">Use collateral</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="collateral_withdrawal" id="collateral_withdrawal"
+          {{'checked' if user.permissions and user.permissions.collateral_withdrawal}}>
+        <label for="collateral_withdrawal">Collateral withdrawal</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center"></div>
+      <div class="privilege flex-row-left vert-hor-center"></div>
+    </div>
+  </div>
+  <p class="semi-bold">Group privileges</p>
+  <hr />
+  <div class="flex-row-space-between vert-hor-center marg-b-20 container">
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="create_group" id="create_group"
+        {{'checked' if user.permissions and user.permissions.create_group}}>
+      <label for="create_group">Create groups</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="update_group" id="update_group"
+        {{'checked' if user.permissions and user.permissions.update_group}}>
+      <label for="update_group">Update group</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+    </div>
+  </div>
+  <p class="semi-bold">Loans privileges</p>
+  <hr />
+  <div class="flex-row-space-between vert-hor-center marg-b-20 container">
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="create_loan" id="create_loan"
+        {{'checked' if user.permissions and user.permissions.create_loan}}>
+      <label for="create_loan">Create loan</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="bm_approval" id="bm_approval"
+        {{'checked' if user.permissions and user.permissions.bm_approval}}>
+      <label for="bm_approval">BM approval</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="cm_approval" id="cm_approval"
+        {{'checked' if user.permissions and user.permissions.cm_approval}}>
+      <label for="cm_approval">HQ approval</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="disburse" id="disburse"
+        {{'checked' if user.permissions and user.permissions.disburse}}>
+      <label for="disburse">Disburse</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="update_loan" id="update_loan"
+        {{'checked' if user.permissions and user.permissions.update_loan}}>
+      <label for="update_loan">Update loan</label>
+    </div>
+  </div>
+  <p class="semi-bold">Allocations privileges</p>
+  <hr />
+  <div class="flex-row-space-between vert-hor-center marg-b-20 container">
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="create_allocations" id="create_allocations"
+        {{'checked' if user.permissions and user.permissions.create_allocations}}>
+      <label for="create_allocations">Create allocations</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="pay_allocations" id="pay_allocations"
+        {{'checked' if user.permissions and user.permissions.pay_allocations}}>
+      <label for="pay_allocations">Pay allocations</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="delete_allocations" id="delete_allocations"
+        {{'checked' if user.permissions and user.permissions.delete_allocations}}>
+      <label for="delete_allocations">Delete allocations</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center"></div>
+    <div class="privilege flex-row-left vert-hor-center"></div>
+  </div>
+  <p class="semi-bold">Meeetings privileges</p>
+  <hr />
+  <div class="flex-row-space-between vert-hor-center marg-b-20 container">
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="create_meeting" id="create_meeting"
+        {{'checked' if user.permissions and user.permissions.create_meeting}}>
+      <label for="create_meeting">Create meeting</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="update_meeting" id="update_meeting"
+        {{'checked' if user.permissions and user.permissions.update_meeting}}>
+      <label for="update_meeting">Update meeting</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="delete_meeting" id="delete_meeting"
+        {{'checked' if user.permissions and user.permissions.delete_meeting}}>
+      <label for="delete_meeting">Delete meeting</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="change_minutes" id="change_minutes"
+        {{'checked' if user.permissions and user.permissions.change_minutes}}>
+      <label for="change_minutes">Change minutes</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center"></div>
+  </div>
+  <p class="semi-bold">Data privileges</p>
+  <hr />
+  <div class="flex-row-space-between vert-hor-center marg-b-20 container">
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="all_branches_data" id="all_branches_data"
+        {{'checked' if user.permissions and user.permissions.all_branches_data}}>
+      <label for="all_branches_data">All branches data</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center"></div>
+    <div class="privilege flex-row-left vert-hor-center"></div>
+    <div class="privilege flex-row-left vert-hor-center"></div>
+    <div class="privilege flex-row-left vert-hor-center"></div>
+  </div>
+  <p class="semi-bold">Admin privileges</p>
+  <hr />
+  <div class="container">
+    <div class="flex-row-space-between vert-hor-center marg-b-20">
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="create_users" id="create_users"
+          {{'checked' if user.permissions and user.permissions.create_users}}>
+        <label for="create_users">Create users</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="branches_clusters" id="branches_clusters"
+          {{'checked' if user.permissions and user.permissions.branches_clusters}}>
+        <label for="branches_clusters">Create branches/clusters</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="update_user_group" id="update_user_group"
+          {{'checked' if user.permissions and user.permissions.update_user_group}}>
+        <label for="update_user_group">Update user-group/branch</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="create_product" id="create_product"
+          {{'checked' if user.permissions and user.permissions.create_product}}>
+        <label for="create_product">Create product</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="update_product" id="update_product"
+          {{'checked' if user.permissions and user.permissions.update_product}}>
+        <label for="update_product">Update product</label>
+      </div>
+    </div>
+    <div class="flex-row-space-between vert-hor-center marg-b-20">
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="update_permissions" id="update_permissions"
+          {{'checked' if user.permissions and user.permissions.update_permissions}}>
+        <label for="update_permissions">Update permissions</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center"></div>
+      <div class="privilege flex-row-left vert-hor-center"></div>
+      <div class="privilege flex-row-left vert-hor-center"></div>
+      <div class="privilege flex-row-left vert-hor-center"></div>
+    </div>
+  </div>
+  <p class="bold secondary-color offset-icons"><i class="fi fi-rs-browser"></i> Pages permissions</p>
+  <hr />
+  <div class="container flex-col-left">
+    <div class="flex-row-space-between vert-hor-center marg-b-20">
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="admin_page" id="admin_page"
+          {{'checked' if user.permissions and user.permissions.admin_page}}>
+        <label for="admin_page">Admin page</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="access_all_groups" id="access_all_groups"
+          {{'checked' if user.permissions and user.permissions.access_all_groups}}>
+        <label for="access_all_groups">Access all group profiles</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="accounts_module" id="accounts_module"
+          {{'checked' if user.permissions and user.permissions.accounts_module}}>
+        <label for="accounts_module">Accounts module</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="monthly_dashboard" id="monthly_dashboard"
+          {{'checked' if user.permissions and user.permissions.monthly_dashboard}}>
+        <label for="monthly_dashboard">Monthly dashboard</label>
+      </div>
+      <div class="privilege flex-row-left vert-hor-center">
+        <input type="checkbox" name="live_dashboard" id="live_dashboard"
+          {{'checked' if user.permissions and user.permissions.live_dashboard}}>
+        <label for="live_dashboard">Live dashboard</label>
+      </div>
+    </div>
+  </div>
+
+  {% set user_permissions = current_user.permissions %} 
+  {% set can_update_privilege = user_permissions and user_permissions.system_privileges %}
+  
+  {% if can_update_privilege %}
+  <p class="bold secondary-color offset-icons"><i class="fi fi-rs-browser"></i> System permissions</p>
+  <hr />
+  <p class="semi-bold">System Settings</p>
+  <hr />
+  
+  <div class="flex-row-space-between vert-hor-center marg-b-20 container">
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="system_settings" id="system_settings"
+        {{'checked' if user.permissions and user.permissions.system_settings}}>
+      <label for="system_settings">Change System Settings</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+      <input type="checkbox" name="system_privileges" id="system_privileges"
+        {{'checked' if user.permissions and user.permissions.system_privileges}}>
+      <label for="system_privileges">Update System Privilages</label>
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+    </div>
+    <div class="privilege flex-row-left vert-hor-center">
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="buttons flex-row-right">
+    <button type="button" class="flex-row-center vert-hor-center semi-bold"
+      onclick="updateUserPermissions(this, '{{user.id}}');">
+      Update privileges
+    </button>
+  </div>
+</form>

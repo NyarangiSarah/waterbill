@@ -1,0 +1,301 @@
+from views import app_views
+from flask import render_template, redirect, request, url_for, session, json, jsonify
+from flask_login import login_user, login_required, logout_user
+from db.models.admin.user import User
+from db.models.admin.client import Client
+from modules.admin.company import Company
+from modules.admin.branches import Branches
+from modules.admin.user_groups import UserGroups
+from modules.admin.users import Users
+from modules.admin.clients import Clients
+from modules.utils.encryption import check_password
+from sqlalchemy.exc import IntegrityError
+import os
+
+company_table = Company()
+branches = Branches()
+users = Users()
+user_groups = UserGroups()
+clients = Clients()
+
+SITE_URL = os.environ.get('SITE_URL') or 'http://localhost:5000'
+
+
+@app_views.route("/login", strict_slashes=False, methods=['POST'])
+def login():
+    """
+    Process the login form on the /login route
+
+    Returns:
+        A redirect to the dashboard homepage if the login is successful
+        otherwise, a rendered template of the current page with an error message
+    """
+    email = request.form.get('email')
+    password = request.form.get('password')
+    # user: User = users.get(email=email)
+    user: User = users.get(email=email, active_inactive_status=None)
+
+    if not user:
+        message = json.dumps({'errors': ['User doesn\'t exist. Contact administrator'], 'data': {}})
+        session['messages'] = message
+        return redirect(url_for('app_views.index'), 302)
+
+    if not user.user_verified:
+        message = json.dumps({'errors': ['Your account is pending verification. Refer to email sent or '
+                                         'contact administrator'],
+                              'data': {}})
+        session['messages'] = message
+        return redirect(url_for('app_views.index'), 302)
+    if user.has_reset_password:
+        return redirect(url_for('app_views.reset_user_password'), 302)
+    if not check_password(password, user.password):
+        message = json.dumps({'errors': ['Invalid login credentials'], 'data': {}})
+        session['messages'] = message
+        return redirect(url_for('app_views.index'), 302)
+
+    if user and user.user_verified and check_password(password, user.password):
+        session['user'] = user.serialize()
+        login_user(user)
+    next_link = request.args.get('next')
+    if next_link:
+        return redirect(next_link)
+    return redirect(url_for('app_views.dashboard_home'), 302)
+
+
+@app_views.route("/logout", strict_slashes=False, methods=['GET'])
+@login_required
+def logout():
+    """
+    Process the logout form on the /logout route
+
+    Returns:
+        A redirect to the login page
+    """
+    logout_user()
+    return redirect(url_for('app_views.index'), 302)
+
+
+# register user
+@app_views.route("/auth/register/user", strict_slashes=False, methods=['POST'])
+def register_user_post():
+    """
+    Process the registration form on the /register route
+
+    Returns:
+        A redirect to the dashboard homepage if the registration is successful
+        otherwise, a rendered template of the current page with an error message
+    """
+    form = request.form
+    # passport = request.files['passport']
+    try:
+        user = users.register_users(form)
+    except ValueError as e:
+        return jsonify({"error": str(e), 'success': False}), 400
+    except IntegrityError:
+        return jsonify({"error": 'User with that phone number exists', 'success': False}), 400
+    except Exception as e:
+        return jsonify({"error": str(e), 'success': False}), 500
+    return jsonify({"success": True, 'message': 'User created successfully.', 'payload': user.serialize()}), 201
+
+
+@app_views.route("/auth/register/verify", strict_slashes=False, methods=['GET'])
+def register_verify():
+    """
+    Process the registration form on the /register route
+
+    Returns:
+        A redirect to the dashboard homepage if the registration is successful
+        otherwise, a rendered template of the current page with an error message
+    """
+    return render_template("/auth/register.html")
+
+
+@app_views.route("/auth/reset", strict_slashes=False, methods=['GET'])
+def reset_user_password():
+    """
+    Process the registration form on the /register route
+
+    Returns:
+        A redirect to the dashboard homepage if the registration is successful
+        otherwise, a rendered template of the current page with an error message
+    """
+    return render_template("/auth/reset.html")
+
+
+@app_views.route("/auth/forgotpassword", strict_slashes=False, methods=['GET'])
+def forgot_user_password():
+    """
+    Process the forgot passord req form
+
+    """
+    return render_template("/auth/forgot_password.html")
+
+
+@app_views.route("/auth/register/verify", strict_slashes=False, methods=['POST'])
+def register_verify_get():
+    """
+    Process the registration form on the /register route
+
+    Returns:
+        A redirect to the dashboard homepage if the registration is successful
+        otherwise, a rendered template of the current page with an error message
+    """
+    try:
+        users.verify_user_registration(request.form)
+    except ValueError as e:
+        return jsonify({"error": str(e), 'success': False}), 400
+    return jsonify({"success": True, 'message': 'User created successfully.'}), 201
+
+
+@app_views.route("/auth/reset/verify", strict_slashes=False, methods=['POST'])
+def reset_verify_get():
+    """
+    Process the registration form on the /register route
+
+    Returns:
+        A redirect to the dashboard homepage if the registration is successful
+        otherwise, a rendered template of the current page with an error message
+    """
+    try:
+        users.verify_user_pass_reset(request.form)
+    except ValueError as e:
+        return jsonify({"error": str(e), 'success': False}), 400
+    return jsonify({"success": True, 'message': 'User created successfully.'}), 201
+
+# @app_views.route("/register/confirm", strict_slashes=False, methods=['GET'])
+# def confirm_email():
+#     """
+#     Process the registration form on the /register route
+#
+#     Returns:
+#         A redirect to the dashboard homepage if the registration is successful
+#         otherwise, a rendered template of the current page with an error message
+#     """
+#     email = request.args.get('email')
+#     user: User = users.get(email=email)
+#     if user and user.email_verified is False:
+#         user.email_verified = True
+#         user.save()
+#         message = json.dumps({'success': 'Email verified. Administrator will verify '
+#                                          'your details and grant you access to the system', 'data': {}})
+#         session['messages'] = message
+#         return redirect(url_for('app_views.index'), 302)
+#     elif user and user.email_verified is True:
+#         message = json.dumps({'errors': ['Email already verified'], 'data': {}})
+#         session['messages'] = message
+#         return redirect(url_for('app_views.index'), 302)
+#     else:
+#         message = json.dumps({'errors': ['Invalid link address'], 'data': {}})
+#         session['messages'] = message
+#         return redirect(url_for('app_views.index'), 302)
+
+
+@app_views.route("/auth/register/resend_verification_email/<user_id>", strict_slashes=False, methods=['POST'])
+def resend_verification_email(user_id):
+    """
+    Process the registration form on the /register route
+
+    Returns:
+        A redirect to the dashboard homepage if the registration is successful
+        otherwise, a rendered template of the current page with an error message
+    """
+    users_table = Users()
+    user = users_table.get(id=user_id)
+    if not user:
+        return jsonify({"error": "User not found", 'success': False}), 404
+    if user.user_verified is True:
+        return jsonify({"error": "Email already verified", 'success': False}), 400
+    try:
+        users_table.resend_verification_email(user)
+    except ValueError as e:
+        return jsonify({"error": str(e), 'success': False}), 400
+    return jsonify({"success": True, 'message': 'Email sent successfully.'}), 201
+
+
+# reset user password
+@app_views.route("/auth/reset_password/<user_id>", strict_slashes=False, methods=['POST'])
+def reset_password(user_id):
+    """
+    Process the registration form on the /register route
+
+    Returns:
+        A redirect to the dashboard homepage if the registration is successful
+        otherwise, a rendered template of the current page with an error message
+    """
+    users_table = Users()
+    user = users_table.get(id=user_id)
+    if not user:
+        return jsonify({"error": "User not found", 'success': False}), 404
+    if user.user_verified is False:
+        return jsonify({"error": "User not verified", 'success': False}), 400
+    try:
+        users_table.reset_password(user)
+    except ValueError as e:
+        return jsonify({"error": str(e), 'success': False}), 400
+    return jsonify({"success": True, 'message': 'Password reset successfully.'}), 201
+
+
+# second reset user password
+@app_views.route("/auth/forgotpassword", strict_slashes=False, methods=['POST'])
+def forgot_password():
+    """
+    Process the forgot password request
+
+    """
+    users_table = Users()
+    user = users_table.get(email=request.form['email'])
+
+    if not user:
+        return jsonify({"error": "Invalid user. Contact administrator", 'success': False}), 404
+    if user.user_verified is False:
+        return jsonify({"error": "Invalid user. Contact bb administrator", 'success': False}), 400
+    try:
+        users_table.reset_password(user)
+    except ValueError as e:
+        return jsonify({"error": str(e), 'success': False}), 400
+    return jsonify({"success": True, 'message': 'Password reset request sent successfully to submitted email.'}), 201
+
+
+@app_views.route("/auth/activate_or_deactivate_user/<user_id>", strict_slashes=False, methods=['POST'])
+def activate_or_deactivate_user(user_id):
+    """
+    Process that suspends or restores user
+
+    Returns:
+        A reload if the registration is successful
+        otherwise, a rendered template of the current page with an error message
+    """
+    users_table = Users()
+    user = users_table.get(id=user_id)
+    if not user:
+        return jsonify({"error": "User not found", 'success': False}), 404
+    if user.user_verified is False:
+        return jsonify({"error": "User not verified", 'success': False}), 400
+    try:
+        active_inactive_status = None if user.active_inactive_status and user.active_inactive_status != None else 'yes'
+        user.update_mult_cols(active_inactive_status=active_inactive_status)
+    except ValueError as e:
+        return jsonify({"error": str(e), 'success': False}), 400
+    return jsonify({"success": True, 'message': 'Processed successfully.'}), 201
+
+
+# // CLIENT SERVICES
+@app_views.route("/auth/register/client", strict_slashes=False, methods=['POST'])
+def register_client_post():
+    """
+    Process the registration form on the /register/client route
+
+    Returns:
+        A redirect to the dashboard homepage if the registration is successful
+        otherwise, a rendered template of the current page with an error message
+    """
+    form = request.form
+    try:
+        client = clients.register_clients(form)
+    except ValueError as e:
+        return jsonify({"error": str(e), 'success': False}), 400
+    except IntegrityError:
+        return jsonify({"error": 'Account with that email or phone number exists', 'success': False}), 400
+    except Exception as e:
+        return jsonify({"error": str(e), 'success': False}), 500
+    return jsonify({"success": True, 'message': 'Account created successfully.', 'payload': client.serialize()}), 201
