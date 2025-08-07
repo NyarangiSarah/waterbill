@@ -9,11 +9,9 @@ current_user.user_group.initials.lower() %} {% set groups_active_pages =
 'loans_summary'] %}
 
 
-{% set individual_active_pages = ['individual_members', 'individual_members_collections',
-'individual_loans_summary', 'individual_joiningfee',
-'individual_profile_summary', 'individual_loans', 'individual_installments', 'installments_arrears',
-'individual_payments_summary', 'individual_payments',
-'individual_mpesa_payments', 'individual_unresolved_payments', 'individual_allocations'] %}
+{% set property_pages = [
+  'new_property'
+] %}
 
 <!-- Permissions start -->
 {% set user_permissions = current_user.permissions %} {% set can_view_admin_page
@@ -32,32 +30,9 @@ user_permissions and user_permissions.accounts_module %}
       <a href="/home"><i class="fi fi-rs-home"></i>HOME</a>
     </li>
     
-    {#<li
-      class="li-drop-down {{'drop-down-active' if page in groups_active_pages }}"
-    >
-      <p onclick="toggleNavDrawer(this);">
-        <i class="fi fi-rs-users-alt"></i>PROPERTIES
-        <span><i class="fi fi-rs-angle-small-down"></i></span>
-      </p>
-      <ul class="ul-inner-links">
-        <li class="{{ 'active' if page == 'groups' else 'ul-inner-links' }}">
-          <a href="/groups"><i class="fi fi-rs-notebook"></i>Summary</a>
-        </li>
-        <li class="{{ 'active' if page == 'group' else 'ul-inner-links' }}">
-          <a href="/groups/profile"
-            ><i class="fi fi-rs-users"></i>Group profiles</a
-          >
-        </li>
-        <li class="{{ 'active' if page == 'members' else 'ul-inner-links' }}">
-          <a href="/members/profile"
-            ><i class="fi fi-rs-user"></i>Group member profile</a
-          >
-        </li>
-      </ul>
-    </li>#}
 
     <li
-      class="li-drop-down {{'drop-down-active' if page in individual_active_pages }}"
+      class="li-drop-down {{'drop-down-active' if page in property_pages }}"
     >
       <p onclick="toggleNavDrawer(this);">
         <i class="fi fi-rs-building"></i>PROPERTIES
@@ -65,10 +40,10 @@ user_permissions and user_permissions.accounts_module %}
       </p>
       <ul class="ul-inner-links">
         <li
-          class="{{ 'active' if page == 'individual_members' else 'ul-inner-links' }}"
+          class="{{ 'active' if page == 'new_property' else 'ul-inner-links' }}"
         >
           <a
-            href="/members/newmember/indivdual-member"
+            href="/new/property"
             style="color: rgb(16, 20, 240)"
             ><i class="fi fi-rs-add document"></i> Add New Property</a
           >

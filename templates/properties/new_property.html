@@ -1,0 +1,353 @@
+{% extends '/dashboard/base.html' %} 
+{% block title %} 
+Add New Property
+{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard/components/payment_resolve_overlay.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard/admin/admin_globals.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard/groups/new_group.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard/members/new_member.css') }}" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/image_source_dialog.css') }}">
+<!-- <link rel="stylesheet" href="{{ url_for('static', filename='css/properties/new_property.css') }}"> -->
+
+{% endblock %}
+{% block content %} 
+<div id="save-overlay" class="hide">
+  {% set main_txt = 'Saving new property data' %} 
+  {% include '/components/payment_resolve_overlay.html' %}
+</div>
+<div class="sec-header" style="margin-top: -20px">
+  <p class="fs-1-2 bold">Add a New Property</p>
+  <hr />
+</div>
+<div>
+  <form method="POST" id="property-creation-form" novalidate>
+        <div class="containers">
+          <p class="semi-bold secondary-color marg-tb-10" style="font-size: 20px">Property Information</p>
+          <div class="input-containers">
+            <div class="input-fields flex-row-space-between w-4">
+              <div class="flex-col-left field">
+                <label for="name">Property Name <span style="color:red;">*</span></label>
+                <input type="text" id="name" name="name" required />
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="property_function">Property Function <span style="color:red;">*</span></label>
+                <select id="property_function" name="property_function" required>
+                  <option value="">-- Select --</option>
+                  <option value="residential">Residential</option>
+                  <option value="commercial">Commercial</option>
+                  <option value="both">Both</option>
+                </select>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="identity_lr_number">Identity LR Number</label>
+                <input type="text" id="identity_lr_number" name="identity_lr_number" required/>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="size">Size (e.g., sq ft or acres)</label>
+                <input type="text" id="size" name="size" required/>
+                <p class="error-txt hide"></p>
+              </div>
+            </div>
+            <div class="input-fields flex-row-space-between w-4">
+              <div class="flex-col-left field">
+                <label for="price">Price (Ksh) <span style="color:red;">*</span></label>
+                <input type="number" id="price" name="price" step="100" min="0" required />
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="floors">Number of Floors</label>
+                <input type="number" id="floors" name="floors" min="0" required/>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="units">Number of Units</label>
+                <input type="number" id="units" name="units" min="0"required />
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field"></div>
+            </div>
+          </div>
+          <p class="semi-bold secondary-color marg-tb-10" style="font-size: 20px">Address Details</p>
+          <div class="input-containers">
+            <div class="input-fields flex-row-space-between w-4">
+              <div class="flex-col-left field">
+                <label for="county">County</label>
+                <input list="countyList" id="county" name="county"required />
+                <datalist id="countyList">
+                  <option value="Baringo">
+                  <option value="Bomet">
+                  <option value="Bungoma">
+                  <option value="Busia">
+                  <option value="Elgeyo-Marakwet">
+                  <option value="Embu">
+                  <option value="Garissa">
+                  <option value="Homa Bay">
+                  <option value="Isiolo">
+                  <option value="Kajiado">
+                  <option value="Kakamega">
+                  <option value="Kericho">
+                  <option value="Kiambu">
+                  <option value="Kilifi">
+                  <option value="Kirinyaga">
+                  <option value="Kisii">
+                  <option value="Kisumu">
+                  <option value="Kitui">
+                  <option value="Kwale">
+                  <option value="Laikipia">
+                  <option value="Lamu">
+                  <option value="Machakos">
+                  <option value="Makueni">
+                  <option value="Mandera">
+                  <option value="Marsabit">
+                  <option value="Meru">
+                  <option value="Migori">
+                  <option value="Mombasa">
+                  <option value="Murang'a">
+                  <option value="Nairobi">
+                  <option value="Nakuru">
+                  <option value="Nandi">
+                  <option value="Narok">
+                  <option value="Nyamira">
+                  <option value="Nyandarua">
+                  <option value="Nyeri">
+                  <option value="Samburu">
+                  <option value="Siaya">
+                  <option value="Taita-Taveta">
+                  <option value="Tana River">
+                  <option value="Tharaka-Nithi">
+                  <option value="Trans Nzoia">
+                  <option value="Turkana">
+                  <option value="Uasin Gishu">
+                  <option value="Vihiga">
+                  <option value="Wajir">
+                  <option value="West Pokot">
+                </datalist>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="town">Nearest Town</label>
+                <input type="text" id="town" name="town" required/>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="road">Nearest Road</label>
+                <input type="text" id="road" name="road" required/>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="landmark">Nearest Landmark</label>
+                <input type="text" id="landmark" name="landmark"required />
+                <p class="error-txt hide"></p>
+              </div>
+            </div>
+          </div>
+          <p class="semi-bold secondary-color marg-tb-10" style="font-size: 20px">Additional Details</p>
+          <div class="input-containers">
+            <div class="input-fields flex-row-space-between w-4">
+              <div class="flex-col-left field">
+                <label for="gis_location">GIS Location ( latitude, longitude)</label>
+                <input type="text" id="gis_location" name="gis_location" placeholder="e.g. -1.2921, 36.8219" pattern="^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$" title="Enter valid coordinates: latitude, longitude"required />
+              <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="tenure">Tenure</label>
+                <select id="tenure" name="tenure" required>
+                  <option value="">-- Select --</option>
+                  <option value="no_deposit">Monthly</option>
+                  <option value="fixed_amount">Semi Anually</option>
+                  <option value="both_deposits">Yearly</option>
+                  <option value="both_deposits">Negotiable</option>
+                </select>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="deposit_terms">Deposit Terms <span style="color:red;">*</span></label>
+                <select id="deposit_terms" name="deposit_terms" required>
+                  <option value="">-- Select  --</option>
+                  <option value="no_deposit">No Deposit</option>
+                  <option value="fixed_amount">Fixed Deposit</option>
+                </select>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="commercial_deposit">Commercial Deposit Amount (Ksh)</label>
+                <input type="number" id="commercial_deposit" name="commercial_deposit" min="0" step="1"placeholder="optional" />
+              </div>
+            </div>
+            <div class="input-fields flex-row-space-between w-4">
+              <div class="flex-col-left field">
+                <label for="residential_deposit">Residential Deposit Amount (Ksh)</label>
+                <input type="number" id="residential_deposit" name="residential_deposit" min="0" step="1"placeholder="optional" />
+              </div>        
+            </div>
+          </div>
+          <p class="semi-bold secondary-color marg-tb-10" style="font-size: 20px">Facilities and Utilities</p>
+          <div class="input-containers">
+            <div class="input-fields flex-row-space-between w-4">
+              <div class="flex-col-left field">
+                <label for="fiber_optics">Fiber Optics</label>
+                <select id="fiber_optics" name="fiber_optics" required>
+                  <option value="">-- Select --</option>
+                  <option value="free_wifi">Free WiFi</option>
+                  <option value="self_installation">Self Installation</option>
+                </select>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="power_backup">Power Backup</label>
+                <select id="power_backup" name="power_backup" required>
+                  <option value="">-- Select --</option>
+                  <option value="generator">Generator</option>
+                  <option value="no_backup">No Power Backup</option>
+                </select>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="water">Water Availability (days per week)</label>
+                <input type="number" id="water" name="water" min="0" max="7" required/>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="waste_management">Waste Management</label>
+                <select id="waste_management" name="waste_management" required>
+                  <option value="">-- Select --</option>
+                  <option value="tenant">By Tenant</option>
+                  <option value="caretaker">By Caretaker</option>
+                </select>
+                <p class="error-txt hide"></p>
+              </div>
+              <!-- <div class="flex-col-left field hidden" id="waste_fee_container">
+                <label for="waste_fee">Caretaker Fee (optional, Ksh)</label>
+                <input type="number" step="1" id="waste_fee" name="waste_fee" min="0" />
+              </div> -->
+            </div>
+          </div>
+          <div class="input-containers">
+            <div class="input-fields flex-row-space-between w-4">
+              <div class="flex-col-left field">
+                <label for="parking">Parking</label>
+                <select id="parking" name="parking"required>
+                  <option value="">-- Select --</option>
+                  <option value="available">Available</option>
+                  <option value="no_parking">No Parking</option>
+                </select>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="nearest_network_type">Nearest Infrastructure Network</label>
+                <select id="nearest_network_type" name="nearest_network_type" required>
+                  <option value="">-- Select --</option>
+                  <option value="road">Road</option>
+                  <option value="port">Port</option>
+                  <option value="railway">Railway</option>
+                  <option value="airport">Airport</option>
+                </select>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field"></div>
+              <div class="flex-col-left field"></div>
+            </div>
+           </div>
+           <p class="semi-bold secondary-color marg-tb-10" style="font-size: 20px">Landlord  Details</p>
+           <div class="input-containers">
+            <div class="input-fields flex-row-space-between w-4">
+              <div class="flex-col-left field">
+                <label for="landlord_name">Name</label>
+                <input type="text" id="landlord_name" name="landlord_name" required />
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="landlord_phone">Phone Number</label>
+                <input type="tel" id="landlord_phone" name="landlord_phone" pattern="\d{10}" minlength="10" maxlength="10" placeholder="Phone Number" required />
+              <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="referee_name">Referee Name</label>
+                <input type="text" id="referee_name" name="referee_name" required/>
+                <p class="error-txt hide"></p>
+              </div>
+              <div class="flex-col-left field">
+                <label for="referee_phone">Referee Phone Number</label>
+                <input type="tel" id="referee_phone" name="referee_phone" pattern="\d{10}" minlength="10" maxlength="10" placeholder="Phone Number" required />
+               <p class="error-txt hide"></p>
+              </div>
+            </div>
+          </div>
+            <p class="semi-bold secondary-color marg-tb-10" style="font-size: 20px">Property Media</p>
+            <div class="input-containers">
+              <div class="input-fields flex-row-space-between w-4">
+                <div class="flex-col-left field">
+                  <label for="Building_Image">Upload Image (optional)</label>
+                  <div>
+                    <label class="file">
+                          <input type="file" id="Building_Image" name="Building_Image" accept="image/*" 
+                            style="display: none;" onchange="return fileValidation(this);" />
+                            <span class="file-custom" onclick="showImageSourceDialog(event, 'Building_Image')">Choose Image</span>
+                    </label>
+                    <div class="image-preview"></div>
+                  </div>
+                  <p class="error-txt hide"></p>
+                </div>
+                 <div class="flex-col-left field">
+                    <label for="Building_Video">Upload Video (optional)</label>
+                    <div style="position: relative;">
+                      <label class="file">
+                        <input type="file"                          
+                          id="Building_Video" 
+                          name="Building_Video" 
+                          accept="video/*" 
+                          style="display: none;" 
+                          onchange="handleVideoPreview(this)" />
+                        <span class="file-custom" onclick="document.getElementById( 'Building_Video')".click()>
+                          Choose video
+                        </span>
+                      </label>
+                      <div class="video-preview"></div>
+                      <p class="error-txt hide"></p>
+                      <!-- Floating dropdown
+                      <div id="VideoSourceDialog" class="video-dropdown hidden">
+                        <button onclick="triggerVideoInput()">Choose from Files</button>
+                        <button onclick="triggerVideoRecording()">Record Video</button>
+                      </div>                       -->
+                    </div>
+                  </div>
+
+                </div>
+                                                                                                                                         
+            </div>                                            
+          </div>
+        </div>
+        <!-- Button -->
+        <div class="buttons flex-row-space-between">
+          <div></div>
+          <button
+            type="button"
+            class="flex-row-center vert-hor-center"
+            onclick="submitProperty(this);"
+          >
+            Submit Property <i class="fi fi-rs-paper-plane"></i>
+          </button>
+        </div>
+  </form>
+
+
+ </div>
+
+{%include '/macros/image_source_dialog.html'%}
+
+{% include '/macros/video_source_dialog.html' %}
+
+{% endblock %}
+
+{% block scripts %}
+<script
+  src="{{ url_for('static', filename='js/properties/new_property.js') }}"
+  defer
+></script>
+{% endblock %}

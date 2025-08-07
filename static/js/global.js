@@ -1362,3 +1362,71 @@ function handleImageSource(source) {
     input.click();
     dialog.style.display = 'none';
 }
+
+
+
+let closeDialogHandler = null;
+
+function showVideoSourceDialog(event, inputId) {
+  event.preventDefault();
+  const dialog = document.getElementById('videoSourceDialog');
+  const button = event.target;
+
+  // Store which input should receive the file
+  dialog.dataset.targetInput = inputId;
+
+  // Position the dropdown under the button
+  const buttonRect = button.getBoundingClientRect();
+  const dialogRect = dialog.getBoundingClientRect();
+  const top = button.offsetTop + button.offsetHeight + 5;
+  const left = button.offsetLeft;
+
+  dialog.style.top = `${top}px`;
+  dialog.style.left = `${left}px`;
+  dialog.classList.remove('hidden');
+
+  // Click outside to close
+  function outsideClick(e) {
+    if (!dialog.contains(e.target) && e.target !== button) {
+      dialog.classList.add('hidden');
+      document.removeEventListener('click', outsideClick);
+    }
+  }
+
+  setTimeout(() => {
+    document.addEventListener('click', outsideClick);
+  }, 0);
+}
+
+function triggerVideoInput() {
+  const dialog = document.getElementById('VideoSourceDialog');
+  const inputId = dialog.dataset.targetInput;
+  const input = document.getElementById(inputId);
+  input.removeAttribute('capture');
+  input.click();
+  dialog.classList.add('hidden');
+}
+
+// function triggerVideoRecording() {
+//   const dialog = document.getElementById('VideoSourceDialog');
+//   const inputId = dialog.dataset.targetInput;
+//   const input = document.getElementById(inputId);
+//   input.setAttribute('capture', 'environment');
+//   input.click();
+//   dialog.classList.add('hidden');
+// }
+
+function handleVideoPreview(input) {
+  const previewContainer = input.closest('div').querySelector('.video-preview');
+  previewContainer.innerHTML = '';
+
+  const file = input.files[0];
+  if (file && file.type.startsWith('video/')) {
+    const video = document.createElement('video');
+    video.controls = true;
+    video.src = URL.createObjectURL(file);
+    previewContainer.appendChild(video);
+  } else {
+    previewContainer.textContent = 'Invalid video file';
+  }
+}
