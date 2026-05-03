@@ -2,6 +2,11 @@
 Module contains the base initialization of the flask wsgi web application
 """
 import os
+from views.api2.customers import mobile_customer_bp
+from views.api2.vending_point import mobile_vending_bp
+from views.api2.meter_reading import mobile_meter_reading_bp
+from views.api2.payment import mobile_payment_bp
+
 from flask import Flask, session, g
 from flask_login import current_user
 from flask_cors import CORS
@@ -16,8 +21,14 @@ from modules.flask_filters import load_flask_filters
 from datetime import timedelta
 from flask_compress import Compress
 from db.models import *
+#from flask_jwt_extended import JWTManager
+#from views.auth import auth_bp
+
+#jwt = JWTManager()
 migrate = Migrate(compare_type=True)
 proj_env = os.environ.get('PROJECT_ENV')
+
+
 
 
 def initialize_login_manager(flask_app: Flask) -> None:
@@ -95,8 +106,16 @@ def create_app():
     # Register the views and jinja2 filters
     load_flask_filters(flask_app)
     flask_app.register_blueprint(app_views)
+    flask_app.register_blueprint(mobile_customer_bp)
+    flask_app.register_blueprint(mobile_vending_bp)
+    flask_app.register_blueprint(mobile_meter_reading_bp)
+    flask_app.register_blueprint(mobile_payment_bp)
+
     # initialize the login manager
     initialize_login_manager(flask_app)
+
+    # Initialize JWT
+    #jwt.init_app(flask_app)
 
     # initialize the cache
     cache.init_app(flask_app)

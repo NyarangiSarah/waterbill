@@ -10,6 +10,8 @@ from modules.admin.users import Users
 from modules.admin.clients import Clients
 from modules.utils.encryption import check_password
 from sqlalchemy.exc import IntegrityError
+#from flask import Blueprint, request, jsonify
+#from werkzeug.security import check_password_hash
 import os
 
 company_table = Company()
@@ -17,6 +19,8 @@ branches = Branches()
 users = Users()
 user_groups = UserGroups()
 clients = Clients()
+
+
 
 SITE_URL = os.environ.get('SITE_URL') or 'http://localhost:5000'
 
@@ -299,3 +303,35 @@ def register_client_post():
     except Exception as e:
         return jsonify({"error": str(e), 'success': False}), 500
     return jsonify({"success": True, 'message': 'Account created successfully.', 'payload': client.serialize()}), 201
+
+# Phone login
+
+# @app_views.route("/api/auth/login", strict_slashes=False, methods=['POST'])
+# def api_login():
+#     """
+#     Login endpoint for mobile apps (JSON API).
+#     """
+#     data = request.get_json()
+#     email = data.get('email')
+#     password = data.get('password')
+
+#     if not email or not password:
+#         return jsonify({"error": "Email and password required", "success": False}), 400
+
+#     user: User = users.get(email=email, active_inactive_status=None)
+
+#     if not user:
+#         return jsonify({"error": "User not found", "success": False}), 404
+
+#     if not user.user_verified:
+#         return jsonify({"error": "Account not verified", "success": False}), 403
+
+#     if not check_password(password, user.password):
+#         return jsonify({"error": "Invalid credentials", "success": False}), 401
+
+#     # Success: return user info
+#     return jsonify({
+#         "success": True,
+#         "message": "Login successful",
+#         "user": user.serialize()
+#     }), 200

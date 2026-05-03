@@ -2,8 +2,10 @@ from flask import Blueprint
 from flask_caching import Cache
 import json
 from modules.admin.company import Company
+#from views.auth import auth_bp
 
 app_views = Blueprint('app_views', __name__, url_prefix='/')
+# app.register_blueprint(auth_bp, url_prefix='/auth')
 cache = Cache(config={'CACHE_TYPE': 'SimpleCache', 'CACHE_DEFAULT_TIMEOUT': 300})
 
 # Create a context processor to make company data available in all templates

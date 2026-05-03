@@ -10,6 +10,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+JWT_SECRET_KEY = getenv('JWT_SECRET_KEY', None) or secrets.token_urlsafe(32)
+
+
 secret_key = getenv('SECRET_KEY', None) or secrets.token_urlsafe(16)
 db_url = getenv('DB_URL', None) or getenv('DATABASE_URL', None)
 
