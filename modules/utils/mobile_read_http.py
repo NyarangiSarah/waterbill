@@ -11,7 +11,8 @@ import os
 from flask import g, jsonify, request
 
 from modules.utils.mobile_read_policy import (
-    MobileReadDenied, authorize_read_user, verify_read_token,
+    MobileReadDenied, authorize_read_user, authorize_branch_customer_read,
+    verify_read_token,
 )
 
 
@@ -43,7 +44,13 @@ def enforce_staging_read(flask_app, orm_db):
     try:
         from db.models.admin.user import User
         operator = orm_db.session.get(User, operator_id)
-        authorize_read_user(operator, operator_id, request.endpoint)
+        try:
+            authorize_read_user(operator, operator_id, request.endpoint)
+            g.mobile_read_branch_id = None  # globally permitted original path
+        except MobileReadDenied:
+            # Only single-customer GET can fall back to a scoped SQL query.
+            g.mobile_read_branch_id = authorize_branch_customer_read(
+                operator, operator_id, request.endpoint)
     except MobileReadDenied:
         return jsonify({'error': 'Read access denied'}), 403
     except Exception:

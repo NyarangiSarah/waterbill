@@ -39,6 +39,8 @@ def test_pg_stage3_schema_audit_and_server_enforced_readonly():
                            "migrations/versions/f42a0916d77c_staging_request_proof_replay.py")
     recovery_migration = load("_stage7_pg_recovery_migration",
                               "migrations/versions/7b71c6d8e2f0_account_recovery_one_time_tokens.py")
+    scope_migration = load("_stage9_pg_scope_migration",
+                           "migrations/versions/b942ae8139c1_reviewed_vending_branch_scopes.py")
     url = os.environ["WATERBILL_TEST_DATABASE_URL"]
     from scripts.postgres_test_safety import require_disposable_postgres
     require_disposable_postgres(url)
@@ -51,6 +53,8 @@ def test_pg_stage3_schema_audit_and_server_enforced_readonly():
     try:
         md = MetaData()
         Table("users", md, Column("id", String(60), primary_key=True))
+        Table("branches", md, Column("id", __import__('sqlalchemy').Integer, primary_key=True))
+        Table("vending_points", md, Column("id", String(60), primary_key=True))
         Table("clients", md, Column("id", String(60), primary_key=True))
         Table("meter_accounts", md, Column("id", String(60), primary_key=True))
         Table("payments", md,
@@ -77,6 +81,7 @@ def test_pg_stage3_schema_audit_and_server_enforced_readonly():
                 migration.upgrade()
                 proof_migration.upgrade()
                 recovery_migration.upgrade()
+                scope_migration.upgrade()
             conn.execute(text("INSERT INTO alembic_version(version_num) VALUES (:rev)"),
                          {"rev": deploy.HEAD_REVISION})
             conn.execute(text("INSERT INTO meter_accounts(id) VALUES ('M-1')"))

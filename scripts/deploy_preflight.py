@@ -22,11 +22,12 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
-HEAD_REVISION = "7b71c6d8e2f0"
+HEAD_REVISION = "b942ae8139c1"
 REQUIRED_TABLES = {
     "bills", "payments", "payment_allocations", "settlement_entries",
     "payment_reversals", "meter_accounts", "alembic_version",
     "staging_operator_proof_uses", "account_recovery_tokens", "account_recovery_limits",
+    "vending_point_branch_scopes", "vending_points", "branches", "users",
 }
 PAYMENT_WRITE_ROUTES = (
     "create_payment", "apply_bill_settlement", "reverse_recorded_payment",
@@ -178,6 +179,37 @@ def audit_connection(connection) -> list[str]:
         if mandatory not in proof_checks:
             failures.append("Staging proof register missing check constraint: " + mandatory)
 
+    # Stage 9: independently reviewed, explicitly mapped resource ownership.
+    # No automatic backfill is permitted: an empty mapping table is the safe
+    # default and must NOT be treated as evidence of branch ownership.
+    scope_cols = {c['name'] for c in inspector.get_columns('vending_point_branch_scopes')}
+    required_scope = {'vending_point_id', 'branch_id', 'evidence_sha256',
+                      'verified_by', 'approved_by', 'approved_at', 'revoked_at'}
+    if required_scope - scope_cols:
+        failures.append('Branch scopes: missing mandatory ownership columns')
+    scope_pk = inspector.get_pk_constraint('vending_point_branch_scopes')
+    if set(scope_pk.get('constrained_columns') or ()) != {'vending_point_id'}:
+        failures.append('Branch scopes: vending point must have one exclusive scope')
+    scope_fks = {(x.get('referred_table'), tuple(x.get('constrained_columns') or ()))
+                 for x in inspector.get_foreign_keys('vending_point_branch_scopes')}
+    for target, key in (('vending_points', 'vending_point_id'),
+                        ('branches', 'branch_id'), ('users', 'verified_by'),
+                        ('users', 'approved_by')):
+        if (target, (key,)) not in scope_fks:
+            failures.append('Branch scopes: missing foreign key ' + key)
+    scope_checks = {x.get('name') for x in inspector.get_check_constraints(
+        'vending_point_branch_scopes')}
+    for name in ('ck_scope_independent_approval', 'ck_scope_positive_branch',
+                 'ck_scope_evidence_digest', 'ck_scope_revocation_order'):
+        if name not in scope_checks:
+            failures.append('Branch scopes: missing check ' + name)
+    scope_indexes = {x.get('name') for x in inspector.get_indexes('vending_point_branch_scopes')}
+    if 'ix_scope_branch_active' not in scope_indexes:
+        failures.append('Branch scopes: missing branch query index')
+    if required_scope <= scope_cols:
+        from modules.auth.branch_scope import scope_integrity_errors
+        failures.extend(scope_integrity_errors(connection))
+
     unique_required = {
         "payments": (("mpesa_transaction_id",),),
         "settlement_entries": (("operation_key",), ("reverses_entry_id",)),
@@ -217,7 +249,7 @@ def audit_connection(connection) -> list[str]:
     revisions = {row[0] for row in connection.execute(
         text("SELECT version_num FROM alembic_version"))}
     if revisions != {HEAD_REVISION}:
-        failures.append("Database is not at the approved Stage 7 Alembic head")
+        failures.append("Database is not at the approved Stage 9 Alembic head")
 
     # Do not query using columns that do not exist on an incomplete deployment.
     if any(expected - columns_present[table] for table, expected in expected_columns.items()):

@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g
 from db.create import db
 from modules.customer.customer import Customers
 
@@ -39,12 +39,20 @@ def get_customers():
 @mobile_customer_bp.route('/api/mobile/customers/<customer_number>', methods=['GET'])
 def get_customer(customer_number):
     try:
-        customer = customer_module.get_customer_by_number(customer_number)
+        branch_id = getattr(g, 'mobile_read_branch_id', None)
+        if branch_id is None:
+            customer = customer_module.get_customer_by_number(customer_number)
+        else:
+            # Branch data scope is executed INSIDE the SELECT, never after
+            # serializing a global result. No mapping means no customer row.
+            customer = customer_module.get_customer_by_number_scoped(
+                customer_number, branch_id)
         if not customer:
             return jsonify({"error": "Customer not found"}), 404
         return jsonify(customer), 200
-    except Exception as e:
-        import traceback
-        print("❌ Error loading customer:", e)
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        # Customer/branch information is sensitive. Never put the original
+        # DB exception or a PII-bearing lookup into an API response.
+        from flask import current_app
+        current_app.logger.exception('Customer lookup unavailable')
+        return jsonify({"error": "Customer lookup unavailable"}), 503

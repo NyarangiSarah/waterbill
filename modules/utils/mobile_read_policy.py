@@ -189,3 +189,33 @@ def authorize_read_user(user: Any, subject: str, endpoint: str) -> str:
     if flags is None or any(getattr(flags, name, None) is not True for name in required):
         raise MobileReadDenied('Operator lacks verified global read privileges')
     return subject
+
+
+# Until these specific routes are changed to query within a *single SQL
+# statement*, no other legacy endpoint may issue branch-restricted data.
+BRANCH_SCOPED_ENDPOINTS = frozenset({
+    'mobile_customer_bp.get_customer',
+})
+
+
+def authorize_branch_customer_read(user: Any, subject: str, endpoint: str) -> int:
+    """Authorize a *single customer* read, never a customer list or finance row.
+
+    Tenant mapping is checked separately INSIDE the SQL query. A user
+    belonging to branch N cannot select arbitrary vending points for branch N.
+    """
+    if endpoint not in BRANCH_SCOPED_ENDPOINTS or not isinstance(subject, str):
+        raise MobileReadDenied('Branch read endpoint not approved')
+    if (user is None or getattr(user, 'id', None) != subject or
+            getattr(user, 'user_verified', None) is not True or
+            getattr(user, 'active_inactive_status', 'inactive') is not None or
+            getattr(user, 'has_reset_password', True) is not False):
+        raise MobileReadDenied('Read operator is inactive or unverified')
+    grants = getattr(user, 'permissions', None)
+    if (grants is None or getattr(grants, 'accounts_module', None) is not True or
+            getattr(grants, 'system_privileges', None) is not True):
+        raise MobileReadDenied('Branch read permission denied')
+    branch = getattr(user, 'branch_id', None)
+    if type(branch) is not int or branch <= 0:
+        raise MobileReadDenied('Operator has no verified branch')
+    return branch

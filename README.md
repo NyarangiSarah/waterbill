@@ -198,3 +198,12 @@ revocation epochs; see [the Stage 7 operations guide](docs/stage7-account-recove
 Run the unit tests and the real PostgreSQL/Flask CI jobs before using a staging
 instance. This AI-assisted patch does not establish source ownership, license
 eligibility, real contributor history, successful SMTP delivery or payment readiness.
+
+### Stage 9 — evidence-backed branch ownership (staging only)
+
+The single-customer mobile GET can now enforce a **database join** to an
+independently reviewed branch/vending-point mapping. The new mapping table
+starts **empty**; no customer ownership is inferred from addresses, names or
+existing records. Branch-restricted list/payment/write APIs remain disabled.
+Read [the Stage 9 security and release notes](docs/stage9-reviewed-branch-ownership.md)
+for tests, the approval evidence workflow and remaining limitations.

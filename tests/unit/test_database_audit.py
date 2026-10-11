@@ -34,6 +34,8 @@ recovery_migration = module_from("migrations/versions/7b71c6d8e2f0_account_recov
                                 "_stage7_recovery_migration")
 proof_migration = module_from("migrations/versions/f42a0916d77c_staging_request_proof_replay.py",
                               "_stage5_migration")
+scope_migration = module_from("migrations/versions/b942ae8139c1_reviewed_vending_branch_scopes.py",
+                              "_stage9_scope_migration")
 
 
 @pytest.fixture
@@ -46,6 +48,8 @@ def finance_db(tmp_path):
 
     md = MetaData()
     Table("users", md, Column("id", String(60), primary_key=True))
+    Table("branches", md, Column("id", __import__('sqlalchemy').Integer, primary_key=True))
+    Table("vending_points", md, Column("id", String(60), primary_key=True))
     Table("clients", md, Column("id", String(60), primary_key=True))
     Table("meter_accounts", md, Column("id", String(60), primary_key=True))
     Table("payments", md,
@@ -73,6 +77,7 @@ def finance_db(tmp_path):
             migration.upgrade()
             proof_migration.upgrade()
             recovery_migration.upgrade()
+            scope_migration.upgrade()
         connection.execute(text("INSERT INTO alembic_version(version_num) VALUES (:rev)"),
                            {"rev": audit.HEAD_REVISION})
         connection.execute(text("INSERT INTO meter_accounts(id) VALUES ('M1'), ('M2')"))
@@ -111,7 +116,7 @@ def test_alembic_wrong_head_cannot_be_reported_ready(finance_db):
     with finance_db.begin() as conn:
         conn.execute(text("UPDATE alembic_version SET version_num='c842e29bd1f0'"))
     with finance_db.connect() as conn:
-        assert any("approved Stage 7 Alembic head" in e for e in audit.audit_connection(conn))
+        assert any("approved Stage 9 Alembic head" in e for e in audit.audit_connection(conn))
 
 
 def test_payment_to_foreign_meter_is_reported(finance_db):
@@ -234,3 +239,18 @@ def test_preflight_requires_distinct_secrets():
     env = {"DB_URL": "postgresql+psycopg2://db.invalid/audit",
            "SECRET_KEY": "a" * 45, "MOBILE_API_TOKEN": "a" * 45}
     assert any("different secrets" in e for e in audit.validate_environment(env, "staging"))
+
+
+def test_stage9_missing_branch_scope_query_index_blocks_deployment(finance_db):
+    with finance_db.begin() as conn:
+        conn.execute(text('DROP INDEX ix_scope_branch_active'))
+    with finance_db.connect() as conn:
+        assert any('missing branch query index' in e for e in audit.audit_connection(conn))
+
+
+def test_stage9_scope_primary_key_and_review_controls_verified(finance_db):
+    inspector = __import__('sqlalchemy').inspect(finance_db)
+    assert set(inspector.get_pk_constraint('vending_point_branch_scopes')['constrained_columns']) == {'vending_point_id'}
+    assert {'ck_scope_independent_approval', 'ck_scope_positive_branch',
+            'ck_scope_evidence_digest', 'ck_scope_revocation_order'} <= {
+                c['name'] for c in inspector.get_check_constraints('vending_point_branch_scopes')}

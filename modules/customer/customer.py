@@ -79,6 +79,20 @@ class Customers(BaseUtils):
         ).filter_by(customer_number=customer_number).first()
         return self.serialize_one(customer) if customer else None
 
+    def get_customer_by_number_scoped(self, customer_number: str, branch_id: int) -> dict | None:
+        """Read within SQL-scoped, independently approved customer ownership.
+
+        Do not do a separate check followed by an unrestricted fetch: moving
+        ownership in between would authorize a cross-branch customer read.
+        """
+        from modules.auth.branch_scope import scoped_customer_ids
+        owned_ids = scoped_customer_ids(
+            Customer.__table__, branch_id=branch_id, customer_number=customer_number)
+        customer = (Customer.query.options(
+            joinedload(Customer.meter_accounts), joinedload(Customer.vending_point))
+            .filter(Customer.id.in_(owned_ids)).first())
+        return self.serialize_one(customer) if customer else None
+
     # ------------------- Register customer with meters ------------------- #
     def register_customer(self, data: dict) -> dict:
         """

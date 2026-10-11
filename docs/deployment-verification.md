@@ -125,3 +125,14 @@ for the explicit list of changed behavior, secure key requirements, browser
 property API changes, manual acceptance criteria and rollback limitations.
 Run `python scripts/check_mobile_read_routes.py` in addition to the admin route
 checker to reject accidental new unreviewed GETs.
+
+## Stage 9 — reviewed branch mappings (10 October 2026)
+
+Do not treat a successful Alembic migration as permission to enable branch data
+access. The new `vending_point_branch_scopes` table starts empty and requires
+independent review of each assignment; no guessed mappings may be seeded.
+Run `python scripts/check_branch_scope_wiring.py`, the Stage 9 SQLite tests,
+and the configured PostgreSQL 16 CI job, then independently verify trusted
+operator authentication and SQL-level branch isolation in the deployed app.
+A live PostgreSQL run, complete Flask HTTP run and production release approval
+have not been completed in this development environment.
