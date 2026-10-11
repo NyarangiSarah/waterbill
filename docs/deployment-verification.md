@@ -159,3 +159,16 @@ verification. Full procedure: `docs/stage11-integration-verification.md`.
 
 **Do not check off these live gates until job output and successful artifacts
 from the user's actual repository are available.**
+
+
+## Stage 12 provider-notice evidence gate
+
+Run `python scripts/check_stage12_contract.py`, the full eight-revision
+SQLite smoke, and the unit suite. In CI, require **non-skipped** PostgreSQL 16
+concurrency tests and HTTP mini-app tests before accepting the implementation.
+The read-only deployment preflight inspects the two callback-immutability
+triggers. Do not set `STAGE12_DARAJA_STATUS_INTAKE_ENABLED=true` until an
+independent staging-only HTTPS gateway and signing secret are reviewed.
+Provider callback claims remain **untrusted**; live Safaricom sandbox credentials,
+merchant entitlements, correlation, request logs, TLS and trusted bank settlement
+verification have **not** been executed in the local repair environment.

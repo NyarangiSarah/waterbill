@@ -21,7 +21,7 @@ from sqlalchemy import create_engine, event, inspect, text
 
 ROOT = Path(__file__).resolve().parents[1]
 REVISIONS = ROOT / 'migrations' / 'versions'
-HEAD = 'e2c4b861c709'
+HEAD = 'a12f0b6c9e21'
 
 
 class SchemaContractError(AssertionError):
@@ -99,6 +99,7 @@ def assert_schema_contract(connection):
         'account_recovery_limits', 'vending_point_branch_scopes',
         'scope_review_requests', 'scope_review_events',
         'staging_read_grant_issues', 'users', 'clients',
+        'daraja_status_queries', 'daraja_status_events',
     }
     if not expected <= tables:
         raise SchemaContractError('Missing tables: ' + ', '.join(sorted(expected - tables)))
@@ -118,6 +119,7 @@ def assert_schema_contract(connection):
         'scope_review_events': {'scope_review_requests', 'users'},
         'staging_read_grant_issues': {'users'},
         'settlement_entries': {'payments', 'bills', 'settlement_entries'},
+        'daraja_status_events': {'daraja_status_queries'},
     }
     for table, targets in expected_fk.items():
         refs = {x['referred_table'] for x in inspector.get_foreign_keys(table)}
@@ -132,7 +134,15 @@ def assert_schema_contract(connection):
     index_names = {idx['name'] for idx in inspector.get_indexes('scope_review_requests')}
     if 'ux_scope_one_pending_per_point' not in index_names:
         raise SchemaContractError('Missing one-pending-review unique index')
-    for table in ('vending_point_branch_scopes', 'scope_review_requests',
+    # Even a valid provider callback can only be recorded as UNTRUSTED.
+    daraja_checks = {x.get('name') for x in inspector.get_check_constraints('daraja_status_events')}
+    if 'ck_daraja_event_untrusted' not in daraja_checks:
+        raise SchemaContractError('Daraja callback trust invariant not installed')
+    daraja_uniques = {tuple(x.get('column_names') or ()) for x in inspector.get_unique_constraints('daraja_status_events')}
+    if ('query_id', 'event_kind', 'payload_sha256') not in daraja_uniques:
+        raise SchemaContractError('Daraja callback replay uniqueness not installed')
+    for table in ('daraja_status_queries', 'daraja_status_events',
+                  'vending_point_branch_scopes', 'scope_review_requests',
                   'scope_review_events', 'staging_read_grant_issues',
                   'settlement_entries', 'payment_reversals'):
         if connection.execute(text('SELECT 1 FROM ' + table + ' LIMIT 1')).first() is not None:
@@ -141,7 +151,7 @@ def assert_schema_contract(connection):
 
 
 def sqlite_smoke() -> None:
-    """Run all seven upgrades in disposable memory with FK enforcement."""
+    """Run all eight upgrades in disposable memory with FK enforcement."""
     engine = create_engine('sqlite+pysqlite:///:memory:')
     @event.listens_for(engine, 'connect')
     def enforce_foreign_keys(dbapi_connection, _):

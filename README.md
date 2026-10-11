@@ -231,3 +231,14 @@ The historical six Git commits have not been rewritten by these repair patches.
 Stage 11 includes substantial AI-assisted tests and scripts; licensing submissions
 must describe authorship and permission to license accurately. Maintainer contact:
 `kingharryde1@gmail.com` (not evidence of ownership).
+
+
+## Stage 12 — M-Pesa callback quarantine (NOT payment verification)
+
+The codebase now has a **staging-only, disabled-by-default** status inquiry
+journal and strict callback replay controls. A returned Daraja query reference
+or result code does not settle a bill or authorize any financial posting.
+See [Stage 12 integration and rollout limits](docs/STAGE12_DARAJA_STATUS_QUARANTINE.md).
+PostgreSQL, HTTPS ingress, Flask HTTP and real Safaricom sandbox execution still
+require their own CI/deployment evidence. The application remains production-
+locked for financial posting.

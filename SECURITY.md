@@ -121,3 +121,14 @@ maintainer address above; rotate credentials via an authorized operator.
 Legacy emailed-password flows are intentionally retired. Production payment
 writes are still blocked. Full Flask/PostgreSQL/SMTP verification is pending;
 see `docs/stage7-account-recovery.md`.
+
+
+## Stage 12: untrusted Daraja status callbacks (10 October 2026)
+
+Stage 12 records sandbox status queries and callbacks in a quarantined,
+replay-protected, immutable event audit. A short-lived ingress HMAC is from a
+merchant-controlled proxy, **not** from Safaricom and not evidence that money
+settled. The staging endpoint is opt-in and refuses production and plain HTTP.
+The audit records cannot mark a bill paid; production payment posting remains
+disabled. See `docs/STAGE12_DARAJA_STATUS_QUARANTINE.md` for trust boundaries
+and mandatory real PostgreSQL/Flask/HTTPS/Safaricom tests.

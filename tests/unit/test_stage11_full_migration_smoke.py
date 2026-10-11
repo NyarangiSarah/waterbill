@@ -31,7 +31,7 @@ def sqlite_engine():
 
 def test_fresh_database_upgrades_every_real_revision(sqlite_engine):
     with sqlite_engine.begin() as conn:
-        assert len(upgrade_chain(conn)) == 7
+        assert len(upgrade_chain(conn)) == 8
         assert assert_schema_contract(conn)
         assert not conn.execute(text('SELECT 1 FROM vending_point_branch_scopes LIMIT 1')).first()
         assert not conn.execute(text('SELECT 1 FROM scope_review_requests LIMIT 1')).first()

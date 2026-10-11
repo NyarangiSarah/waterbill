@@ -22,9 +22,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SUITES = {
     'postgres': {
         'paths': ('tests/unit',),
-        'minimum': 900,
+        'minimum': 975,
         'modules': (
             'test_postgres_full_migrations_stage11',
+            'test_postgres_daraja_quarantine_stage12',
             'test_postgres_recovery_stage7',
             'test_postgres_scope_review_stage10',
             'test_postgres_scope_stage9',
@@ -40,6 +41,7 @@ SUITES = {
         'minimum': 10,
         'modules': (
             'test_stage10_internal_review_issuer',
+            'test_stage12_status_intake',
             'test_mobile_read_stage8',
             'test_branch_customer_stage9',
             'test_admin_gate_stage6',

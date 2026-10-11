@@ -67,6 +67,11 @@ class Config:
     # on production. Payment intake/settlement remains blocked in production
     # until a verified M-Pesa adapter and operator RBAC are implemented.
     ALLOW_TEST_PAYMENT_INGESTION = _flag("ALLOW_TEST_PAYMENT_INGESTION")
+    # Disabled-by-default staging-only untrusted Daraja callback intake.
+    # Gateway HMAC does NOT authenticate Safaricom or permit financial posting.
+    STAGE12_DARAJA_STATUS_INTAKE_ENABLED = _flag('STAGE12_DARAJA_STATUS_INTAKE_ENABLED')
+    STAGE12_DARAJA_INGRESS_SECRET = os.getenv('STAGE12_DARAJA_INGRESS_SECRET')
+
 
 
 class ProductionConfig(Config):

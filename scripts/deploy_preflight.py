@@ -22,13 +22,14 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
-HEAD_REVISION = "e2c4b861c709"
+HEAD_REVISION = "a12f0b6c9e21"
 REQUIRED_TABLES = {
     "bills", "payments", "payment_allocations", "settlement_entries",
     "payment_reversals", "meter_accounts", "alembic_version",
     "staging_operator_proof_uses", "account_recovery_tokens", "account_recovery_limits",
     "vending_point_branch_scopes", "vending_points", "branches", "users",
     "scope_review_requests", "scope_review_events", "staging_read_grant_issues",
+    "daraja_status_queries", "daraja_status_events",
 }
 PAYMENT_WRITE_ROUTES = (
     "create_payment", "apply_bill_settlement", "reverse_recorded_payment",
@@ -81,6 +82,19 @@ def validate_environment(env: dict[str, str], mode: str) -> list[str]:
                 failures.append('Recovery email requires a configured SMTP server and sender')
         except (ValueError, TypeError):
             failures.append('Recovery settings are unsafe or incomplete')
+    if env.get('STAGE12_DARAJA_STATUS_INTAKE_ENABLED', 'false').lower() in {'1', 'true', 'on', 'yes'}:
+        if mode != 'staging':
+            failures.append('Daraja observation intake is staging-only')
+        else:
+            from modules.payment.status_quarantine import _ingress_key, QuarantineError
+            try:
+                _ingress_key(env.get('STAGE12_DARAJA_INGRESS_SECRET', ''), other_secrets=tuple(
+                    env.get(k, '') for k in ('SECRET_KEY', 'MOBILE_API_TOKEN',
+                                             'OPERATOR_TOKEN_SECRET', 'MOBILE_READ_TOKEN_SECRET',
+                                             'PASSWORD_RECOVERY_KEY')
+                ))
+            except QuarantineError:
+                failures.append('Stage 12 ingress requires an independent non-placeholder secret')
     if mode == "production":
         failures.append(
             "Production payment posting remains blocked: identity issuance, resource-scoped "
@@ -128,6 +142,12 @@ def audit_connection(connection) -> list[str]:
         "bills": {"id", "meter_account_id", "bill_date", "water_charges", "amount_brought_forward", "total_amount", "amount_paid", "outstanding_due"},
         "settlement_entries": {"id", "payment_id", "bill_id", "entry_type", "amount", "operation_key", "reverses_entry_id", "actor_id", "recorded_at"},
         "payment_reversals": {"id", "payment_id", "operation_key", "reason", "actor_id", "recorded_at"},
+        "daraja_status_queries": {"id", "receipt_sha256", "merchant_shortcode",
+                                  "originator_conversation_id", "conversation_id",
+                                  "created_at", "expires_at", "state"},
+        "daraja_status_events": {"id", "query_id", "event_kind", "payload_sha256",
+                                 "reported_result_code", "receipt_sha256",
+                                 "observed_at", "trust_level"},
     }
     expected_columns["payment_allocations"] = {"bill_id"}
     columns_present = {}
@@ -262,10 +282,48 @@ def audit_connection(connection) -> list[str]:
         from modules.auth.scope_review import review_integrity_errors
         failures.extend(review_integrity_errors(connection))
 
+    # Stage 12: asynchronous observations cannot be upgraded into payments.
+    # Check both constraints and evidence-level invariants read-only.
+    for table, checks in {
+        'daraja_status_queries': {'ck_daraja_query_state', 'ck_daraja_query_expiration',
+                                  'ck_daraja_receipt_digest', 'ck_daraja_query_merchant'},
+        'daraja_status_events': {'ck_daraja_event_kind', 'ck_daraja_event_untrusted',
+                                 'ck_daraja_event_hashes'},
+    }.items():
+        present = {x.get('name') for x in inspector.get_check_constraints(table)}
+        if checks - present:
+            failures.append('Daraja quarantine missing DB checks: ' + table)
+    event_refs = {(fk.get('referred_table'), tuple(fk.get('constrained_columns') or ()))
+                  for fk in inspector.get_foreign_keys('daraja_status_events')}
+    if ('daraja_status_queries', ('query_id',)) not in event_refs:
+        failures.append('Daraja events require a query foreign key')
+    for table, name in (('daraja_status_queries', 'ix_daraja_query_expiry'),
+                        ('daraja_status_events', 'ix_daraja_event_query_time')):
+        if name not in {x.get('name') for x in inspector.get_indexes(table)}:
+            failures.append('Daraja quarantine missing review index: ' + name)
+    if connection.execute(text("SELECT 1 FROM daraja_status_events WHERE trust_level <> 'untrusted' LIMIT 1")).first():
+        failures.append('A Daraja observation was incorrectly marked trusted')
+
+    # Schema CHECKs do not protect against accidental UPDATE/DELETE of
+    # previously observed callback evidence. Require actual database triggers.
+    if connection.dialect.name == 'postgresql':
+        trigger_sql = "SELECT tgname FROM pg_trigger WHERE tgrelid = 'daraja_status_events'::regclass AND NOT tgisinternal"
+    elif connection.dialect.name == 'sqlite':
+        trigger_sql = "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='daraja_status_events'"
+    else:
+        trigger_sql = None
+    triggers = {record[0] for record in connection.execute(text(trigger_sql))} if trigger_sql else set()
+    for required in ('tr_daraja_events_immutable_update',
+                     'tr_daraja_events_immutable_delete'):
+        if required not in triggers:
+            failures.append('Daraja immutable audit trigger missing: ' + required)
+
     unique_required = {
         "payments": (("mpesa_transaction_id",),),
         "settlement_entries": (("operation_key",), ("reverses_entry_id",)),
         "payment_reversals": (("payment_id",), ("operation_key",)),
+        "daraja_status_queries": (("originator_conversation_id",), ("conversation_id",)),
+        "daraja_status_events": (("query_id", "event_kind", "payload_sha256"),),
     }
     for table, expected_keys in unique_required.items():
         unique_sets = {
@@ -301,7 +359,7 @@ def audit_connection(connection) -> list[str]:
     revisions = {row[0] for row in connection.execute(
         text("SELECT version_num FROM alembic_version"))}
     if revisions != {HEAD_REVISION}:
-        failures.append("Database is not at the approved Stage 10 Alembic head")
+        failures.append("Database is not at the approved Stage 12 Alembic head")
 
     # Do not query using columns that do not exist on an incomplete deployment.
     if any(expected - columns_present[table] for table, expected in expected_columns.items()):

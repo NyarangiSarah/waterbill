@@ -13,9 +13,9 @@ licensing representation.
 
 The original six Git commits and their original author identities must remain
 unaltered. Any subsequent commits must accurately reflect the people and tools
-that authored the changes. The Stage 1–5 engineering repair patches were
-AI-assisted and must be disclosed honestly wherever an authorship percentage
-is requested.
+that authored the changes. The Stage 1–12 repair and verification work includes substantial
+AI-assisted implementation and testing. Disclose this accurately wherever
+authorship percentages or provenance are requested.
 
 Do not add a license file, a copyright assignment, made-up contributors, or a
 retroactive history without actual rights and evidence. Do not treat a public
