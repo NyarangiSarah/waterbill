@@ -33,6 +33,8 @@ def migrated_db(sqlite_file=None):
     schema = None
     admin_engine = None
     if url:
+        from scripts.postgres_test_safety import require_disposable_postgres
+        require_disposable_postgres(url)
         admin_engine = create_engine(url)
         if admin_engine.dialect.name != "postgresql":
             raise AssertionError("WATERBILL_TEST_DATABASE_URL must point to PostgreSQL")

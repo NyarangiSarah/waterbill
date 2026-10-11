@@ -3,7 +3,8 @@ from datetime import datetime
 from modules.payment.payment import PaymentService
 from modules.payment.settlement_service import SettlementService, LedgerNotFound
 from modules.payment.ledger_rules import LedgerConflict
-from flask import current_app
+from modules.utils.operator_policy import OperatorAuthError
+from flask import current_app, g
 
 mobile_payment_bp = Blueprint("mobile_payment_bp", __name__)
 
@@ -303,10 +304,12 @@ def _settlement_error(exc):
 
 
 def _internal_actor():
-    # A service credential is not an identity for the individual human who
-    # initiated a request. Replace with verified user identity/RBAC before
-    # exposing to multiple operators or consumer mobile applications.
-    return current_app.config.get("MOBILE_SERVICE_ACTOR", "waterbill-internal-api")
+    # An individual identity was resolved from current database state by the
+    # stage 4 before_request gate. Never fall back to the shared bearer actor.
+    operator_id = getattr(g, "operator_id", None)
+    if not operator_id:
+        raise OperatorAuthError("Operator authentication required")
+    return operator_id
 
 
 @mobile_payment_bp.route("/api/mobile/payments/<string:payment_id>/settlements", methods=["POST"])

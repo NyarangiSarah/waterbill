@@ -16,6 +16,10 @@ from config import config
 from flask_login import LoginManager
 from modules.utils.mailer import mail
 from modules.utils.service_auth import valid_service_bearer, mobile_write_block_reason
+from modules.utils.operator_policy import (
+    OperatorAuthError, parse_operator_bearer, verify_staging_token,
+    financial_action_for_endpoint, validate_operator_user,
+)
 from modules.admin.users import Users
 from modules.flask_filters import load_flask_filters
 from datetime import timedelta
@@ -137,6 +141,42 @@ def create_app():
         )
         if reason:
             return jsonify({"error": reason}), 503
+        if request.method.upper() not in {"GET", "HEAD", "OPTIONS"}:
+            # Do not allow the old shared bearer to authorize ANY financial
+            # mutation on its own, even in the development/staging environment.
+            # Unreviewed mobile customer/meter/vending changes are locked as
+            # well: individual branch-to-resource ownership cannot be proven.
+            if os.getenv("PROJECT_ENV", "development").lower() != "staging":
+                return jsonify({"error": "Financial writes require isolated staging"}), 503
+            try:
+                action = financial_action_for_endpoint(request.endpoint)
+            except OperatorAuthError:
+                return jsonify({"error": "Write endpoint not enabled"}), 503
+            try:
+                operator_secret = flask_app.config.get("OPERATOR_TOKEN_SECRET")
+                if not operator_secret or operator_secret in {
+                    flask_app.config.get("SECRET_KEY"),
+                    flask_app.config.get("MOBILE_API_TOKEN")
+                }:
+                    raise OperatorAuthError("Operator key must be independent")
+                token = parse_operator_bearer(
+                    request.headers.get("X-Operator-Authorization"))
+                operator_id = verify_staging_token(token, operator_secret)
+            except OperatorAuthError:
+                return jsonify({"error": "Operator authentication required"}), 401
+            try:
+                # Fetch the current record, not a role/scope embedded in the
+                # token. Admin names alone do not convey payment privileges.
+                from db.models.admin.user import User
+                operator = db.session.get(User, operator_id)
+                validate_operator_user(operator, operator_id, action)
+            except OperatorAuthError:
+                return jsonify({"error": "Operator not authorized"}), 403
+            except Exception:
+                flask_app.logger.exception("Operator authorization database unavailable")
+                return jsonify({"error": "Operator authorization unavailable"}), 503
+            g.operator_id = operator_id
+            g.operator_action = action
         return None
     # Initialize flask_sqlalchemy and migration objects
     db.init_app(flask_app)

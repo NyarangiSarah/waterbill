@@ -46,6 +46,8 @@ class Config:
     # A temporary protection mechanism for legacy server-to-server /api/mobile
     # endpoints. Never bundle or hardcode this in a public client application.
     MOBILE_API_TOKEN = os.getenv("MOBILE_API_TOKEN")
+    # Staging-only individual operator token; NEVER share with consumers or provider.
+    OPERATOR_TOKEN_SECRET = os.getenv("OPERATOR_TOKEN_SECRET")
     MOBILE_SERVICE_ACTOR = "waterbill-internal-api"
     # Explicit staging-only switch; never enable unauthenticated provider claims
     # on production. Payment intake/settlement remains blocked in production

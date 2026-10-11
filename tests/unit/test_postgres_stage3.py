@@ -36,6 +36,8 @@ def test_pg_stage3_schema_audit_and_server_enforced_readonly():
     migration = load("_stage3_pg_ledger_migration",
                      "migrations/versions/d591e367a442_append_only_settlement_ledger.py")
     url = os.environ["WATERBILL_TEST_DATABASE_URL"]
+    from scripts.postgres_test_safety import require_disposable_postgres
+    require_disposable_postgres(url)
     admin = create_engine(url)
     assert admin.dialect.name == "postgresql", "Never run this test outside temporary PostgreSQL"
     schema = "waterbill_s3_" + uuid4().hex[:14]

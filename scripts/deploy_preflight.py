@@ -57,10 +57,17 @@ def validate_environment(env: dict[str, str], mode: str) -> list[str]:
             failures.append(f"{name} must be a non-placeholder secret of at least 32 characters")
     if env.get("SECRET_KEY") and env.get("SECRET_KEY") == env.get("MOBILE_API_TOKEN"):
         failures.append("SECRET_KEY and MOBILE_API_TOKEN must be different secrets")
+    if env.get("ALLOW_TEST_PAYMENT_INGESTION", "false").lower() in {"true", "1", "yes", "on"}:
+        operator_secret = env.get("OPERATOR_TOKEN_SECRET", "")
+        if (len(operator_secret) < 40 or operator_secret.startswith(("REPLACE_", "CHANGE_ME"))
+                or len(set(operator_secret)) < 12 or operator_secret in {
+                    env.get("SECRET_KEY"), env.get("MOBILE_API_TOKEN")
+                }):
+            failures.append("Independent staging OPERATOR_TOKEN_SECRET is required for test payment writes")
     if mode == "production":
         failures.append(
-            "Production payment-provider verification and per-operator RBAC "
-            "are not implemented; payment-writing routes remain disabled"
+            "Production payment posting remains blocked: identity issuance, resource-scoped "
+            "operator permissions and independent Safaricom settlement verification are incomplete"
         )
     return failures
 
@@ -239,7 +246,7 @@ def main(argv=None, env=None) -> int:
         print("WaterBill staging environment: CONFIG ONLY; database has NOT been checked")
     else:
         print("WaterBill staging: database schema and configuration preflight passed")
-    print("Still required: payment-provider authenticity checks, RBAC, live endpoint testing, restore rehearsal")
+    print("Still required: provider authentication, scoped RBAC, live HTTP/DB tests, restore rehearsal")
     return 0
 
 

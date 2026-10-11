@@ -114,3 +114,37 @@ python scripts/deploy_preflight.py --mode staging --connect
 A second CI workflow provisions PostgreSQL 16 and runs the row-lock and
 migration tests that cannot be validated by SQLite. Do not claim that workflow
 has passed until GitHub reports success on the authentic repository.
+
+## Stage 4 — per-operator staging authorization and evidence-based payment review
+
+**Production remains blocked.** Even with `ALLOW_TEST_PAYMENT_INGESTION=true`, a shared
+service bearer alone no longer permits any mutable `/api/mobile` operation.
+
+The **only** staging mutation endpoints enabled are payment allocation and
+bill-level settlement, and both require a separately signed individual operator
+credential plus fresh database verification of granular permissions. Operators
+without `all_branches_data` are denied while branch ownership of vending points
+and meter accounts remains unmapped; this is deliberate, not a workaround.
+`POST /api/mobile/payments` and all new/mutable customer, meter and reversal
+endpoints remain disabled.
+
+Read [SECURITY_STAGE4.md](SECURITY_STAGE4.md) before configuring staging. Set
+`PROJECT_ENV=staging`, `ALLOW_TEST_PAYMENT_INGESTION=true`, and a strong,
+**independent** `OPERATOR_TOKEN_SECRET` in the isolated secret store. Do not
+ship that key or the server service bearer in a mobile app. The token issuer is
+an internal trust component **not included** here; do not impersonate users by
+minting credentials for arbitrary IDs. Live identity-provider sign-in, full
+per-record authorization and provider verification are still required.
+
+The read-only command `python scripts/compare_mpesa_evidence.py --help`
+performs a data-consistency check on *untrusted* M-Pesa JSON files. Even a
+matching comparison is not evidence that Safaricom paid the merchant and cannot
+create or complete a payment. Daraja's status query is asynchronous and requires
+independent request/callback correlation; it was not connected in this release.
+
+The PostgreSQL GitHub Actions job now refuses test URLs unless they target the
+acknowledged disposable loopback `waterbill_test` database and user. A separate
+Stage 4 test validates real `SELECT ... FOR UPDATE NOWAIT` and provider-operation
+uniqueness under PostgreSQL 16. These checks remain skipped outside a real
+PostgreSQL job. Keep the original Git history intact when applying the overlays;
+AI-assisted Stage 4 additions do not establish human-authored development history.

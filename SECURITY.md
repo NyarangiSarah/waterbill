@@ -74,3 +74,13 @@ backfill older data, prove an M-Pesa transaction or validate a real deployment.
 kingharryde1@gmail.com (unverified contact, not proof of copyright ownership).
 See `MAINTAINERS.md` for provenance and licensing limitations. This address
 will be publicly visible if this source is published.
+
+## Stage 4 superseding security gate (10 October 2026)
+
+See [SECURITY_STAGE4.md](SECURITY_STAGE4.md) for the exact staging endpoint
+allowlist, separate individual operator authentication, real branch-scoping
+limitations, untrusted M-Pesa evidence checks and safe PostgreSQL CI policy.
+Staging no longer permits general shared-token mobile writes. Four
+PostgreSQL-specific checks were skipped in the Stage 4 local run; the actual
+GitHub PostgreSQL workflow must execute before database behavior can be
+asserted. **All production money-writing routes still fail closed.**

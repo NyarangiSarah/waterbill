@@ -90,6 +90,8 @@ def ledger(monkeypatch):
     pg_schema = None
     admin_engine = None
     if pg_url:
+        from scripts.postgres_test_safety import require_disposable_postgres
+        require_disposable_postgres(pg_url)
         # One disposable isolated PostgreSQL schema per fixture. The GitHub CI
         # runner supplies a temporary local service; never point this at prod.
         admin_engine = create_engine(pg_url)
