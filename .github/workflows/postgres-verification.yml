@@ -47,6 +47,5 @@ jobs:
         run: python scripts/check_branch_scope_wiring.py
       - name: Enforce Stage 10 staging identity and two-person review route guards
         run: python scripts/check_stage10_routes.py
-      - name: Exercise full unit suite against isolated PostgreSQL schemas
-        run: |
-          python -m pytest -q tests/unit --disable-warnings
+      - name: Require real PostgreSQL execution, not skipped tests
+        run: python scripts/stage11_ci_gate.py --suite postgres

@@ -145,3 +145,17 @@ PostgreSQL row-lock tests against a disposable database. Configure the exact
 `STAGING_ADMIN_ORIGIN` and serve staff APIs via HTTPS with secure cookies.
 Preserve original evidence outside Git. Full product login, SMS/mail delivery
 and Safaricom transaction authentication are not part of Stage 10 validation.
+
+### Stage 11: executed integration gates (not merely CI configuration)
+
+A passing offline unit suite can still skip PostgreSQL-specific tests. For live
+verification, GitHub Actions **must** execute the separate `postgres-ledger` job
+with its disposable PostgreSQL 16 service, and the `http-admin-gate` and
+`full-app-http` jobs with real Flask dependencies. All three use
+`scripts/stage11_ci_gate.py` to reject missing, skipped or failed tests based on
+the JUnit case ledger. The SQLite migration smoke and real Flask-Migrate test
+are distinct: neither is a substitute for PostgreSQL concurrency and backup
+verification. Full procedure: `docs/stage11-integration-verification.md`.
+
+**Do not check off these live gates until job output and successful artifacts
+from the user's actual repository are available.**

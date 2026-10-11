@@ -215,3 +215,19 @@ see [Stage 10 operator identity and branch review](docs/stage10-operator-identit
 This does not enable production mobile/financial operations; the required
 PostgreSQL concurrency and full Flask/SMTP/provider checks remain release gates.
 The designated contact is **kingharryde1@gmail.com** (not proof of legal ownership).
+
+## Stage 11: disposable integration checks (not a production sign-off)
+
+The Stage 11 checks apply every shipped migration in an isolated SQLite database and
+add fail-closed GitHub CI gates for PostgreSQL 16 and actual Flask HTTP startup.
+Run `python scripts/stage11_migration_check.py --sqlite-smoke` followed by
+`python -m pytest -q tests/unit`. See
+[`docs/stage11-integration-verification.md`](docs/stage11-integration-verification.md)
+for the GitHub Actions jobs that **must actually execute** before claiming live
+PostgreSQL, Flask or Flask-Migrate verification. Payment-provider integration and
+real-database sign-off remain pending; production payment writes remain disabled.
+
+The historical six Git commits have not been rewritten by these repair patches.
+Stage 11 includes substantial AI-assisted tests and scripts; licensing submissions
+must describe authorship and permission to license accurately. Maintainer contact:
+`kingharryde1@gmail.com` (not evidence of ownership).
