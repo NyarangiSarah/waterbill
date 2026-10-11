@@ -84,3 +84,14 @@ Staging no longer permits general shared-token mobile writes. Four
 PostgreSQL-specific checks were skipped in the Stage 4 local run; the actual
 GitHub PostgreSQL workflow must execute before database behavior can be
 asserted. **All production money-writing routes still fail closed.**
+
+### Stage 5: additional staging request-binding protections
+
+Staging financial writes now require a short-lived signed request proof in
+addition to the individual identity token. Each proof is bound to one payment
+resource, exact JSON bytes, endpoint and idempotency key, and redeemed once in
+the database. A missing migration or replay-register outage blocks the action.
+This does not establish secure identity issuance, branch-based tenant scoping,
+a trusted M-Pesa callback or production payment authorization. The new
+sandbox status-query adapter never credits funds. See
+`docs/stage5-request-auth-and-provider-sandbox.md` before deployment.

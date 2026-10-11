@@ -76,4 +76,14 @@ and third-party asset inventories before submitting to a codebase buyer.
 Use `docs/stage3-audit-runbook.md` for the stronger write gate, read-only
 account audit, migration graph verification and new PostgreSQL CI tests.
 Stage 3 has no new Alembic revision; the approved head remains
-`d591e367a442`. Locally the PostgreSQL-dependent tests are skipped, not passed.
+`f42a0916d77c`. Locally the PostgreSQL-dependent tests are skipped, not passed.
+
+
+#### Stage 5 migration and operator-proof release gate
+
+The staging database must be at `f42a0916d77c`; a clean old Stage 2 head is
+not sufficient. The read-only preflight checks primary-key uniqueness,
+constraint names and the audit index on `staging_operator_proof_uses`.
+Only a real PostgreSQL CI run can establish cross-connection replay prevention.
+A missing trusted operator-token issuer, callback verification or bank
+reconciliation still blocks production enablement.

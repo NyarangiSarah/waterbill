@@ -25,6 +25,9 @@ class Config:
         os.getenv("DB_URL") or os.getenv("DATABASE_URL") or "sqlite:///waterbill-dev.db"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    REMEMBER_COOKIE_HTTPONLY = True
     UPLOAD_FOLDER = "./static/uploads/"
 
     MAIL_SERVER = os.getenv("MAIL_SERVER")
@@ -57,6 +60,8 @@ class Config:
 
 class ProductionConfig(Config):
     DEBUG = False
+    SESSION_COOKIE_SECURE = True
+    REMEMBER_COOKIE_SECURE = True
     AT_ENVIRONMENT = os.getenv("AT_ENVIRONMENT", "production")
 
 

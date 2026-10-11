@@ -1,5 +1,11 @@
 # WaterBill Stage 4 — staging release security boundary
 
+> **SUPERSEDED BY STAGE 5:** The controls below remain necessary but are no longer
+> sufficient for a staging payment write. Stage 5 additionally requires a
+> single-use request-bound proof and a migrated replay table. Read
+> `docs/stage5-request-auth-and-provider-sandbox.md` first.
+
+
 **Status:** NOT production ready. No payment receipt was verified against a live provider.
 
 ## Exact staging mutation policy

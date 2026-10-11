@@ -109,3 +109,10 @@ not undertake that conversion.
 - UI semantics: distinguish original issued statements from live account
   balances; do not render stale invoice totals as live collection amounts.
 - Signed/reconciled provider statements and accounting finance approval.
+
+
+**Stage 5 clarification:** The legacy internal bearer token alone cannot
+authorize even staging settlement or allocation. In addition to individual
+operator permissions, callers need an exact request-bound action proof and
+its unique committed redemption. See
+`docs/stage5-request-auth-and-provider-sandbox.md`. Production remains blocked.

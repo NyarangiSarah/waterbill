@@ -9,6 +9,7 @@ from modules.admin.user_groups import UserGroups
 from modules.admin.users import Users
 from modules.admin.clients import Clients
 from modules.utils.encryption import check_password
+from modules.auth.redirect_policy import safe_login_next
 from sqlalchemy.exc import IntegrityError
 #from flask import Blueprint, request, jsonify
 #from werkzeug.security import check_password_hash
@@ -39,31 +40,24 @@ def login():
     # user: User = users.get(email=email)
     user: User = users.get(email=email, active_inactive_status=None)
 
-    if not user:
-        message = json.dumps({'errors': ['User doesn\'t exist. Contact administrator'], 'data': {}})
+    # Authenticate before revealing account verification or reset state.
+    # Respond identically to unknown users and incorrect passwords.
+    if (not user or not isinstance(password, str) or
+            not check_password(password, user.password)):
+        message = json.dumps({'errors': ['Invalid login credentials'], 'data': {}})
         session['messages'] = message
         return redirect(url_for('app_views.index'), 302)
-
     if not user.user_verified:
-        message = json.dumps({'errors': ['Your account is pending verification. Refer to email sent or '
-                                         'contact administrator'],
-                              'data': {}})
+        message = json.dumps({'errors': ['Account verification required'], 'data': {}})
         session['messages'] = message
         return redirect(url_for('app_views.index'), 302)
     if user.has_reset_password:
         return redirect(url_for('app_views.reset_user_password'), 302)
-    if not check_password(password, user.password):
-        message = json.dumps({'errors': ['Invalid login credentials'], 'data': {}})
-        session['messages'] = message
-        return redirect(url_for('app_views.index'), 302)
 
-    if user and user.user_verified and check_password(password, user.password):
-        session['user'] = user.serialize()
-        login_user(user)
-    next_link = request.args.get('next')
-    if next_link:
-        return redirect(next_link)
-    return redirect(url_for('app_views.dashboard_home'), 302)
+    session['user'] = user.serialize()
+    login_user(user)
+    next_link = safe_login_next(request.args.get('next'))
+    return redirect(next_link or url_for('app_views.dashboard_home'), 302)
 
 
 @app_views.route("/logout", strict_slashes=False, methods=['GET'])

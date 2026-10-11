@@ -16,6 +16,10 @@ from config import config
 from flask_login import LoginManager
 from modules.utils.mailer import mail
 from modules.utils.service_auth import valid_service_bearer, mobile_write_block_reason
+from modules.utils.action_proof import (
+    MAX_BODY_BYTES, verify_action_proof,
+)
+from modules.utils.staging_replay import redeem_proof, ReplayRejected
 from modules.utils.operator_policy import (
     OperatorAuthError, parse_operator_bearer, verify_staging_token,
     financial_action_for_endpoint, validate_operator_user,
@@ -164,17 +168,44 @@ def create_app():
                 operator_id = verify_staging_token(token, operator_secret)
             except OperatorAuthError:
                 return jsonify({"error": "Operator authentication required"}), 401
+            # Stage 5: a reusable operator identity token alone is NOT a
+            # payment-write credential. The one-time companion proof must be
+            # cryptographically bound to the exact payment, raw body and key.
+            if (request.query_string or request.content_length is None or
+                    not 0 < request.content_length <= MAX_BODY_BYTES):
+                return jsonify({"error": "Invalid financial request envelope"}), 400
             try:
-                # Fetch the current record, not a role/scope embedded in the
-                # token. Admin names alone do not convey payment privileges.
+                proof = verify_action_proof(
+                    request.headers.get("X-Operator-Action-Proof"), token,
+                    operator_secret, endpoint=request.endpoint,
+                    method=request.method, path=request.path,
+                    body=request.get_data(cache=True, as_text=False),
+                    operation_key=request.headers.get("Idempotency-Key"),
+                )
+            except OperatorAuthError:
+                return jsonify({"error": "Bound operation proof required"}), 401
+            try:
+                # Permission and active status come from the CURRENT database,
+                # never from signed user-provided role claims.
                 from db.models.admin.user import User
                 operator = db.session.get(User, operator_id)
                 validate_operator_user(operator, operator_id, action)
             except OperatorAuthError:
                 return jsonify({"error": "Operator not authorized"}), 403
             except Exception:
+                db.session.rollback()
                 flask_app.logger.exception("Operator authorization database unavailable")
                 return jsonify({"error": "Operator authorization unavailable"}), 503
+            try:
+                # This COMMIT must succeed before payment service code runs.
+                # A failed business operation burns its proof, deliberately.
+                redeem_proof(db.session, fingerprint=proof.fingerprint,
+                             operator_id=operator_id, action=action)
+            except ReplayRejected:
+                return jsonify({"error": "Operation authorization was already used"}), 409
+            except Exception:
+                flask_app.logger.exception("Staging proof redemption unavailable")
+                return jsonify({"error": "Operation authorization unavailable"}), 503
             g.operator_id = operator_id
             g.operator_action = action
         return None

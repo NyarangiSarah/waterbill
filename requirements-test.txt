@@ -2,3 +2,5 @@
 pytest>=8.0,<10
 SQLAlchemy>=2.0,<2.1
 alembic>=1.13,<2
+# Deterministic Daraja sandbox HTTP transport tests use injected fake clients.
+requests>=2.32,<3

@@ -22,10 +22,11 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
-HEAD_REVISION = "d591e367a442"
+HEAD_REVISION = "f42a0916d77c"
 REQUIRED_TABLES = {
     "bills", "payments", "payment_allocations", "settlement_entries",
     "payment_reversals", "meter_accounts", "alembic_version",
+    "staging_operator_proof_uses",
 }
 PAYMENT_WRITE_ROUTES = (
     "create_payment", "apply_bill_settlement", "reverse_recorded_payment",
@@ -120,6 +121,21 @@ def audit_connection(connection) -> list[str]:
         if expected - actual:
             failures.append(f"{table}: missing columns: " + ", ".join(sorted(expected - actual)))
 
+    proof_columns = {c["name"] for c in inspector.get_columns("staging_operator_proof_uses")}
+    if {"fingerprint", "operator_id", "action", "used_at"} - proof_columns:
+        failures.append("Staging operator proof register has missing columns")
+    proof_indexes = {idx["name"] for idx in inspector.get_indexes("staging_operator_proof_uses")}
+    if "ix_staging_proof_operator_used" not in proof_indexes:
+        failures.append("Staging operator proof register is missing its audit index")
+    proof_primary = inspector.get_pk_constraint("staging_operator_proof_uses")
+    if set(proof_primary.get("constrained_columns") or ()) != {"fingerprint"}:
+        failures.append("Staging operator proofs must have a unique fingerprint primary key")
+    proof_checks = {item.get("name") for item in inspector.get_check_constraints(
+        "staging_operator_proof_uses")}
+    for mandatory in ("ck_staging_proof_fingerprint", "ck_staging_proof_action"):
+        if mandatory not in proof_checks:
+            failures.append("Staging proof register missing check constraint: " + mandatory)
+
     unique_required = {
         "payments": (("mpesa_transaction_id",),),
         "settlement_entries": (("operation_key",), ("reverses_entry_id",)),
@@ -159,7 +175,7 @@ def audit_connection(connection) -> list[str]:
     revisions = {row[0] for row in connection.execute(
         text("SELECT version_num FROM alembic_version"))}
     if revisions != {HEAD_REVISION}:
-        failures.append("Database is not at the approved Stage 2 Alembic head")
+        failures.append("Database is not at the approved Stage 5 Alembic head")
 
     # Do not query using columns that do not exist on an incomplete deployment.
     if any(expected - columns_present[table] for table, expected in expected_columns.items()):

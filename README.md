@@ -148,3 +148,19 @@ Stage 4 test validates real `SELECT ... FOR UPDATE NOWAIT` and provider-operatio
 uniqueness under PostgreSQL 16. These checks remain skipped outside a real
 PostgreSQL job. Keep the original Git history intact when applying the overlays;
 AI-assisted Stage 4 additions do not establish human-authored development history.
+
+### Stage 5 security hardening (10 October 2026)
+
+Staging payment mutations now require an additional **one-time action-bound
+proof**; the user ID and proof are validated against current database
+permissions and a durable unique redemption record. The new schema requires
+Alembic migration `f42a0916d77c`. The sandbox-only Daraja Transaction Status
+client can request asynchronous status information but **never posts a payment**.
+Existing production financial writes remain disabled. Login redirects and
+production cookie settings have been hardened. These changes have no trusted
+operator issuance endpoint or live provider certification.
+
+Full operating and safety instructions: [Stage 5 security runbook](docs/stage5-request-auth-and-provider-sandbox.md).
+The contact address `kingharryde1@gmail.com` is user-designated for
+maintenance, **not** verified copyright ownership. The Stage 1–5 changes
+were AI-assisted and require truthful authorship disclosure.

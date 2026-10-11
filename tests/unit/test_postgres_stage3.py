@@ -35,6 +35,8 @@ def test_pg_stage3_schema_audit_and_server_enforced_readonly():
     meter_audit = load("_stage3_pg_meter", "scripts/audit_meter.py")
     migration = load("_stage3_pg_ledger_migration",
                      "migrations/versions/d591e367a442_append_only_settlement_ledger.py")
+    proof_migration = load("_stage5_pg_proof_migration",
+                           "migrations/versions/f42a0916d77c_staging_request_proof_replay.py")
     url = os.environ["WATERBILL_TEST_DATABASE_URL"]
     from scripts.postgres_test_safety import require_disposable_postgres
     require_disposable_postgres(url)
@@ -69,6 +71,7 @@ def test_pg_stage3_schema_audit_and_server_enforced_readonly():
         with engine.begin() as conn:
             with Operations.context(MigrationContext.configure(conn)):
                 migration.upgrade()
+                proof_migration.upgrade()
             conn.execute(text("INSERT INTO alembic_version(version_num) VALUES (:rev)"),
                          {"rev": deploy.HEAD_REVISION})
             conn.execute(text("INSERT INTO meter_accounts(id) VALUES ('M-1')"))
