@@ -242,3 +242,13 @@ See [Stage 12 integration and rollout limits](docs/STAGE12_DARAJA_STATUS_QUARANT
 PostgreSQL, HTTPS ingress, Flask HTTP and real Safaricom sandbox execution still
 require their own CI/deployment evidence. The application remains production-
 locked for financial posting.
+
+## Offline water operations (AI-assisted development increment)
+
+An additional `water_operations` package provides advisory connectivity,
+asset-maintenance, outage, lab-quality, receivables, district-metering,
+field-service, import and notification planning. Its offline JSON CLI is
+`scripts/waterops_cli.py`. This package **does not** authorize database writes,
+field commands, payment postings, or actual customer messages. See
+[`docs/stage15-operational-expansion.md`](docs/stage15-operational-expansion.md)
+for sample input, operational boundaries, tests and explicit AI disclosure.
