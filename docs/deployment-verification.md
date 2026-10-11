@@ -136,3 +136,12 @@ and the configured PostgreSQL 16 CI job, then independently verify trusted
 operator authentication and SQL-level branch isolation in the deployed app.
 A live PostgreSQL run, complete Flask HTTP run and production release approval
 have not been completed in this development environment.
+
+### Stage 10 release checks (unverified on live PostgreSQL)
+
+The active Alembic head is `e2c4b861c709`. Before any staff approval workflow,
+run the SQL schema preflight, independent Flask HTTP checks, and parallel
+PostgreSQL row-lock tests against a disposable database. Configure the exact
+`STAGING_ADMIN_ORIGIN` and serve staff APIs via HTTPS with secure cookies.
+Preserve original evidence outside Git. Full product login, SMS/mail delivery
+and Safaricom transaction authentication are not part of Stage 10 validation.

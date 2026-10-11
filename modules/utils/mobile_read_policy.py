@@ -215,6 +215,10 @@ def authorize_branch_customer_read(user: Any, subject: str, endpoint: str) -> in
     if (grants is None or getattr(grants, 'accounts_module', None) is not True or
             getattr(grants, 'system_privileges', None) is not True):
         raise MobileReadDenied('Branch read permission denied')
+    # A branch-only grant must be explicitly boolean false for global access;
+    # malformed truthy values are never treated as legitimate branch grants.
+    if getattr(grants, 'all_branches_data', None) is not False:
+        raise MobileReadDenied('Branch read permission denied')
     branch = getattr(user, 'branch_id', None)
     if type(branch) is not int or branch <= 0:
         raise MobileReadDenied('Operator has no verified branch')

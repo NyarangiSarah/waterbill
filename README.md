@@ -207,3 +207,11 @@ starts **empty**; no customer ownership is inferred from addresses, names or
 existing records. Branch-restricted list/payment/write APIs remain disabled.
 Read [the Stage 9 security and release notes](docs/stage9-reviewed-branch-ownership.md)
 for tests, the approval evidence workflow and remaining limitations.
+
+### Stage 10 internal identity and reviewed branch ownership
+
+For isolated staging-only staff read proofs and independently reviewed branch mapping,
+see [Stage 10 operator identity and branch review](docs/stage10-operator-identity-and-branch-review.md).
+This does not enable production mobile/financial operations; the required
+PostgreSQL concurrency and full Flask/SMTP/provider checks remain release gates.
+The designated contact is **kingharryde1@gmail.com** (not proof of legal ownership).

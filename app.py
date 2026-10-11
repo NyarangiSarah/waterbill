@@ -17,6 +17,7 @@ from flask_login import LoginManager
 from modules.utils.mailer import mail
 from modules.utils.service_auth import valid_service_bearer, mobile_write_block_reason
 from modules.utils.mobile_read_http import enforce_staging_read
+from modules.auth.stage10_http import stage10_bp
 from modules.utils.action_proof import (
     MAX_BODY_BYTES, verify_action_proof,
 )
@@ -247,6 +248,7 @@ def create_app():
     flask_app.register_blueprint(mobile_vending_bp)
     flask_app.register_blueprint(mobile_meter_reading_bp)
     flask_app.register_blueprint(mobile_payment_bp)
+    flask_app.register_blueprint(stage10_bp)
 
     @flask_app.context_processor
     def inject_admin_csrf():

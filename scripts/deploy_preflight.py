@@ -22,12 +22,13 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
-HEAD_REVISION = "b942ae8139c1"
+HEAD_REVISION = "e2c4b861c709"
 REQUIRED_TABLES = {
     "bills", "payments", "payment_allocations", "settlement_entries",
     "payment_reversals", "meter_accounts", "alembic_version",
     "staging_operator_proof_uses", "account_recovery_tokens", "account_recovery_limits",
     "vending_point_branch_scopes", "vending_points", "branches", "users",
+    "scope_review_requests", "scope_review_events", "staging_read_grant_issues",
 }
 PAYMENT_WRITE_ROUTES = (
     "create_payment", "apply_bill_settlement", "reverse_recorded_payment",
@@ -210,6 +211,57 @@ def audit_connection(connection) -> list[str]:
         from modules.auth.branch_scope import scope_integrity_errors
         failures.extend(scope_integrity_errors(connection))
 
+    # Stage 10: authorization decisions and proof issuance must leave durable
+    # database evidence. A partially applied migration is NOT a ready database.
+    review_columns = {
+        'scope_review_requests': {'id', 'vending_point_id', 'branch_id', 'evidence_sha256',
+                                  'requested_by', 'requested_at', 'status', 'reviewed_by', 'reviewed_at'},
+        'scope_review_events': {'id', 'review_id', 'action', 'actor_id', 'occurred_at'},
+        'staging_read_grant_issues': {'id', 'operator_id', 'proof_sha256', 'request_sha256',
+                                     'auth_epoch', 'issued_at', 'expires_at'},
+    }
+    for table, expected in review_columns.items():
+        actual = {column['name'] for column in inspector.get_columns(table)}
+        if expected - actual:
+            failures.append(table + ': missing audit columns')
+        if set(inspector.get_pk_constraint(table).get('constrained_columns') or ()) != {'id'}:
+            failures.append(table + ': missing primary key')
+    required_review_indexes = {
+        'scope_review_requests': {'ux_scope_one_pending_per_point', 'ix_scope_review_status_requested'},
+        'scope_review_events': {'ix_scope_event_review_time'},
+        'staging_read_grant_issues': {'ix_stage10_grants_operator_time'},
+    }
+    for table, expected in required_review_indexes.items():
+        if expected - {index.get('name') for index in inspector.get_indexes(table)}:
+            failures.append(table + ': missing critical concurrency/audit index')
+    partial = next((x for x in inspector.get_indexes('scope_review_requests')
+                    if x.get('name') == 'ux_scope_one_pending_per_point'), None)
+    if partial is None or not partial.get('unique'):
+        failures.append('Scope review concurrent pending assignments lack unique enforcement')
+    checks_required = {
+        'scope_review_requests': {'ck_scope_review_status', 'ck_scope_review_positive_branch',
+                                  'ck_scope_review_evidence', 'ck_scope_review_independence',
+                                  'ck_scope_review_decision'},
+        'scope_review_events': {'ck_scope_event_action'},
+    }
+    for table, expected in checks_required.items():
+        if expected - {x.get('name') for x in inspector.get_check_constraints(table)}:
+            failures.append(table + ': missing authorization constraints')
+    # Existence and uniqueness of grant fingerprints are server-enforced, not
+    # application-only; otherwise the audit cannot prove each issuance.
+    grant_uniques = {
+        frozenset(x.get('column_names') or ())
+        for x in inspector.get_unique_constraints('staging_read_grant_issues')
+    }
+    grant_uniques.update(frozenset(x.get('column_names') or ()) for x in
+                         inspector.get_indexes('staging_read_grant_issues') if x.get('unique'))
+    if frozenset({'proof_sha256'}) not in grant_uniques:
+        failures.append('Staging read grant digest must be uniquely audited')
+    if (all(expected <= {column['name'] for column in inspector.get_columns(table)}
+            for table, expected in review_columns.items())):
+        from modules.auth.scope_review import review_integrity_errors
+        failures.extend(review_integrity_errors(connection))
+
     unique_required = {
         "payments": (("mpesa_transaction_id",),),
         "settlement_entries": (("operation_key",), ("reverses_entry_id",)),
@@ -249,7 +301,7 @@ def audit_connection(connection) -> list[str]:
     revisions = {row[0] for row in connection.execute(
         text("SELECT version_num FROM alembic_version"))}
     if revisions != {HEAD_REVISION}:
-        failures.append("Database is not at the approved Stage 9 Alembic head")
+        failures.append("Database is not at the approved Stage 10 Alembic head")
 
     # Do not query using columns that do not exist on an incomplete deployment.
     if any(expected - columns_present[table] for table, expected in expected_columns.items()):

@@ -35,6 +35,8 @@ class Config:
     # Fixed public URL avoids Host-header poisoned password links.
     PASSWORD_RECOVERY_BASE_URL = os.getenv("PASSWORD_RECOVERY_BASE_URL")
     PROJECT_ENVIRONMENT = os.getenv("PROJECT_ENV", "development").lower()
+    # Exact allowlisted HTTPS browser origin for Stage 10 staff operations.
+    STAGING_ADMIN_ORIGIN = os.getenv('STAGING_ADMIN_ORIGIN')
 
     MAIL_SERVER = os.getenv("MAIL_SERVER")
     MAIL_PORT = int(os.getenv("MAIL_PORT", "465"))
@@ -76,6 +78,10 @@ class ProductionConfig(Config):
 
 class DevelopmentConfig(Config):
     DEBUG = _flag("FLASK_DEBUG")
+    # Stage 10 staff identity issuance demands a TLS-only session cookie.
+    # In local development (not staging), regular HTTP remains available.
+    SESSION_COOKIE_SECURE = os.getenv('PROJECT_ENV', 'development').lower() == 'staging'
+    REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
 
 
 class TestingConfig(Config):

@@ -28,6 +28,8 @@ REQUIRED_ADMIN_FLAGS: dict[str, tuple[str, ...]] = {
     "manage_company": ("admin_page", "system_settings", "all_branches_data"),
     "view_properties": ("admin_page", "system_privileges", "all_branches_data"),
     "manage_properties": ("admin_page", "system_privileges", "all_branches_data"),
+    "review_branch_scope": ("admin_page", "branches_clusters", "system_privileges", "all_branches_data"),
+    "approve_branch_scope": ("admin_page", "update_permissions", "system_privileges", "all_branches_data"),
     "view_branch": ("admin_page", "branches_clusters", "all_branches_data"),
     "manage_privileges": (
         "admin_page", "update_permissions", "system_privileges", "all_branches_data",

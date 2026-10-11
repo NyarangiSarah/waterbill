@@ -41,6 +41,8 @@ def test_pg_stage3_schema_audit_and_server_enforced_readonly():
                               "migrations/versions/7b71c6d8e2f0_account_recovery_one_time_tokens.py")
     scope_migration = load("_stage9_pg_scope_migration",
                            "migrations/versions/b942ae8139c1_reviewed_vending_branch_scopes.py")
+    stage10_migration = load("_stage10_pg_review_issuer",
+                             "migrations/versions/e2c4b861c709_authenticated_scope_review.py")
     url = os.environ["WATERBILL_TEST_DATABASE_URL"]
     from scripts.postgres_test_safety import require_disposable_postgres
     require_disposable_postgres(url)
@@ -82,6 +84,7 @@ def test_pg_stage3_schema_audit_and_server_enforced_readonly():
                 proof_migration.upgrade()
                 recovery_migration.upgrade()
                 scope_migration.upgrade()
+                stage10_migration.upgrade()
             conn.execute(text("INSERT INTO alembic_version(version_num) VALUES (:rev)"),
                          {"rev": deploy.HEAD_REVISION})
             conn.execute(text("INSERT INTO meter_accounts(id) VALUES ('M-1')"))

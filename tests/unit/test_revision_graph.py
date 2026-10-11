@@ -28,8 +28,8 @@ def test_unapproved_head_is_rejected(tmp_path):
     (root / "versions").mkdir(parents=True)
     for source in (ROOT / "migrations/versions").glob("*.py"):
         shutil.copy2(source, root / "versions" / source.name)
-    file = next((root / "versions").glob("b942*.py"))
-    file.write_text(file.read_text().replace("revision = 'b942ae8139c1'",
+    file = next((root / "versions").glob("e2c*.py"))
+    file.write_text(file.read_text().replace("revision = 'e2c4b861c709'",
                                              "revision = 'nonexistent_head'"))
     assert "approved single head" in audit.audit_revision_graph(root)[0]
 

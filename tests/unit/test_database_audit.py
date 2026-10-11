@@ -36,6 +36,8 @@ proof_migration = module_from("migrations/versions/f42a0916d77c_staging_request_
                               "_stage5_migration")
 scope_migration = module_from("migrations/versions/b942ae8139c1_reviewed_vending_branch_scopes.py",
                               "_stage9_scope_migration")
+stage10_migration = module_from("migrations/versions/e2c4b861c709_authenticated_scope_review.py",
+                                "_stage10_auth_migration")
 
 
 @pytest.fixture
@@ -78,6 +80,7 @@ def finance_db(tmp_path):
             proof_migration.upgrade()
             recovery_migration.upgrade()
             scope_migration.upgrade()
+            stage10_migration.upgrade()
         connection.execute(text("INSERT INTO alembic_version(version_num) VALUES (:rev)"),
                            {"rev": audit.HEAD_REVISION})
         connection.execute(text("INSERT INTO meter_accounts(id) VALUES ('M1'), ('M2')"))
@@ -116,7 +119,7 @@ def test_alembic_wrong_head_cannot_be_reported_ready(finance_db):
     with finance_db.begin() as conn:
         conn.execute(text("UPDATE alembic_version SET version_num='c842e29bd1f0'"))
     with finance_db.connect() as conn:
-        assert any("approved Stage 9 Alembic head" in e for e in audit.audit_connection(conn))
+        assert any("approved Stage 10 Alembic head" in e for e in audit.audit_connection(conn))
 
 
 def test_payment_to_foreign_meter_is_reported(finance_db):

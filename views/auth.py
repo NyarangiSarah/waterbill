@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 #from flask import Blueprint, request, jsonify
 #from werkzeug.security import check_password_hash
 import os
+import time
 
 company_table = Company()
 branches = Branches()
@@ -59,6 +60,11 @@ def login():
     discard_admin_csrf(session)
     # Do not place a serialized account/password hash in a signed browser cookie.
     session.pop('user', None)
+    # This marker can only be created following actual password verification.
+    # It is bound to both the current user and the DB session-revocation epoch.
+    session['operator_login_id'] = user.id
+    session['operator_login_epoch'] = user.auth_epoch
+    session['operator_login_at'] = int(time.time())
     session['auth_epoch'] = user.auth_epoch
     login_user(user)
     next_link = safe_login_next(request.args.get('next'))
@@ -78,6 +84,8 @@ def logout():
     discard_admin_csrf(session)
     session.pop('user', None)
     session.pop('auth_epoch', None)
+    for name in ('operator_login_id', 'operator_login_epoch', 'operator_login_at'):
+        session.pop(name, None)
     return redirect(url_for('app_views.index'), 302)
 
 
