@@ -14,7 +14,10 @@ from __future__ import annotations
 
 import argparse
 import os
+from pathlib import Path
 
+from alembic.config import Config as AlembicConfig
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -45,10 +48,15 @@ def validate_environment(env: dict[str, str], mode: str) -> list[str]:
                 failures.append("DB_URL must contain a database name")
         except (ValueError, TypeError, ArgumentError):
             failures.append("DB_URL is not a valid SQLAlchemy database URI")
+    if (env.get("DB_URL") and env.get("DATABASE_URL")
+            and env["DB_URL"] != env["DATABASE_URL"]):
+        failures.append("DB_URL and DATABASE_URL disagree; supply only one")
     for name in ("SECRET_KEY", "MOBILE_API_TOKEN"):
         value = env.get(name, "")
         if len(value) < 32 or value.startswith(("REPLACE_", "CHANGE_ME")):
             failures.append(f"{name} must be a non-placeholder secret of at least 32 characters")
+    if env.get("SECRET_KEY") and env.get("SECRET_KEY") == env.get("MOBILE_API_TOKEN"):
+        failures.append("SECRET_KEY and MOBILE_API_TOKEN must be different secrets")
     if mode == "production":
         failures.append(
             "Production payment-provider verification and per-operator RBAC "
@@ -57,35 +65,158 @@ def validate_environment(env: dict[str, str], mode: str) -> list[str]:
     return failures
 
 
-def verify_database(uri: str) -> list[str]:
-    """Query only metadata/SELECTs; never print URI or credentials."""
+def audit_revision_graph(migrations_directory: Path | None = None) -> list[str]:
+    """Validate the shipped Alembic graph without importing Flask or DB drivers."""
+    path = migrations_directory or Path(__file__).resolve().parents[1] / "migrations"
+    try:
+        config = AlembicConfig()
+        config.set_main_option("script_location", str(path))
+        revisions = ScriptDirectory.from_config(config)
+        if revisions.get_heads() != [HEAD_REVISION]:
+            return ["Migration repository does not have the approved single head"]
+        loaded = list(revisions.walk_revisions())
+        bases = [r for r in loaded if r.down_revision is None]
+        if len(bases) != 1 or len({r.revision for r in loaded}) != len(loaded):
+            return ["Migration graph has disconnected or duplicate revisions"]
+        if len(loaded) < 3:
+            return ["Migration chain is missing one of the original baseline revisions"]
+        return []
+    except Exception:
+        return ["Migration graph could not be parsed; inspect version files"]
+
+
+def audit_connection(connection) -> list[str]:
+    """Read-only schema and financial consistency audit on an open connection.
+
+    Uses only SQLAlchemy inspection and SELECT statements. Suitable for a
+    disposable PostgreSQL staging connection; also tested on SQLite fixtures.
+    Missing schema elements must never be treated as an empty, valid ledger.
+    """
     failures = []
+    inspector = inspect(connection)
+    tables = set(inspector.get_table_names())
+    missing = REQUIRED_TABLES - tables
+    if missing:
+        return ["Required database tables missing: " + ", ".join(sorted(missing))]
+
+    expected_columns = {
+        "payments": {"id", "amount", "mpesa_transaction_id", "meter_account_id", "customer_id", "status", "bill_id"},
+        "bills": {"id", "meter_account_id", "bill_date", "water_charges", "amount_brought_forward", "total_amount", "amount_paid", "outstanding_due"},
+        "settlement_entries": {"id", "payment_id", "bill_id", "entry_type", "amount", "operation_key", "reverses_entry_id", "actor_id", "recorded_at"},
+        "payment_reversals": {"id", "payment_id", "operation_key", "reason", "actor_id", "recorded_at"},
+    }
+    expected_columns["payment_allocations"] = {"bill_id"}
+    columns_present = {}
+    for table, expected in expected_columns.items():
+        actual = {c["name"] for c in inspector.get_columns(table)}
+        columns_present[table] = actual
+        if expected - actual:
+            failures.append(f"{table}: missing columns: " + ", ".join(sorted(expected - actual)))
+
+    unique_required = {
+        "payments": (("mpesa_transaction_id",),),
+        "settlement_entries": (("operation_key",), ("reverses_entry_id",)),
+        "payment_reversals": (("payment_id",), ("operation_key",)),
+    }
+    for table, expected_keys in unique_required.items():
+        unique_sets = {
+            frozenset(record.get("column_names") or ())
+            for record in inspector.get_unique_constraints(table)
+        }
+        unique_sets.update(
+            frozenset(record.get("column_names") or ())
+            for record in inspector.get_indexes(table) if record.get("unique")
+        )
+        for columns in expected_keys:
+            if frozenset(columns) not in unique_sets:
+                failures.append(f"{table}: missing unique constraint on {', '.join(columns)}")
+
+    foreign_keys = {
+        (fk.get("referred_table"), tuple(fk.get("constrained_columns") or ()))
+        for fk in inspector.get_foreign_keys("settlement_entries")
+    }
+    for referent, column in (("payments", "payment_id"), ("bills", "bill_id"),
+                             ("settlement_entries", "reverses_entry_id")):
+        if (referent, (column,)) not in foreign_keys:
+            failures.append(f"settlement_entries: missing foreign key {column} -> {referent}")
+
+    checks = {c.get("name") for c in inspector.get_check_constraints("settlement_entries")}
+    for name in ("ck_settlement_amount_positive", "ck_settlement_entry_shape"):
+        if name not in checks:
+            failures.append(f"settlement_entries: missing check constraint {name}")
+    ledger_indexes = {idx["name"] for idx in inspector.get_indexes("settlement_entries")}
+    for name in ("ix_settlement_payment_bill", "ix_settlement_bill_recorded"):
+        if name not in ledger_indexes:
+            failures.append(f"settlement_entries: missing index {name}")
+
+    revisions = {row[0] for row in connection.execute(
+        text("SELECT version_num FROM alembic_version"))}
+    if revisions != {HEAD_REVISION}:
+        failures.append("Database is not at the approved Stage 2 Alembic head")
+
+    # Do not query using columns that do not exist on an incomplete deployment.
+    if any(expected - columns_present[table] for table, expected in expected_columns.items()):
+        return failures
+
+    # These SELECTs flag ledger inconsistencies that can bypass field-level
+    # CHECK/FK constraints (e.g., a valid FK pointing at the wrong payment).
+    consistency_queries = {
+        "Reversal references a mismatched original settlement": """
+            SELECT 1 FROM settlement_entries r
+            LEFT JOIN settlement_entries a ON a.id = r.reverses_entry_id
+            WHERE r.entry_type = 'reverse' AND (
+                a.id IS NULL OR a.entry_type <> 'apply'
+                OR a.payment_id <> r.payment_id OR a.bill_id <> r.bill_id
+                OR a.amount <> r.amount
+            ) LIMIT 1
+        """,
+        "Settlement is assigned to a different meter from its payment": """
+            SELECT 1 FROM settlement_entries e
+            JOIN payments p ON p.id = e.payment_id
+            JOIN bills b ON b.id = e.bill_id
+            WHERE p.meter_account_id IS NULL
+               OR p.meter_account_id <> b.meter_account_id LIMIT 1
+        """,
+        "Reversal event has a payment without reversed status": """
+            SELECT 1 FROM payment_reversals r
+            JOIN payments p ON p.id = r.payment_id
+            WHERE LOWER(CAST(p.status AS VARCHAR)) <> 'reversed' LIMIT 1
+        """,
+        "A reversed payment has no reversal event": """
+            SELECT 1 FROM payments p
+            WHERE LOWER(CAST(p.status AS VARCHAR)) = 'reversed'
+              AND NOT EXISTS (SELECT 1 FROM payment_reversals r
+                              WHERE r.payment_id = p.id) LIMIT 1
+        """,
+        "A reversal is missing its payment reversal event": """
+            SELECT 1 FROM settlement_entries e
+            WHERE e.entry_type = 'reverse'
+              AND NOT EXISTS (SELECT 1 FROM payment_reversals r
+                              WHERE r.payment_id = e.payment_id) LIMIT 1
+        """,
+    }
+    for message, query in consistency_queries.items():
+        if connection.execute(text(query)).first() is not None:
+            failures.append(message)
+    return failures
+
+
+def verify_database(uri: str) -> list[str]:
+    """Inspect staging PostgreSQL with no database mutations or secret output."""
     engine = None
     try:
         engine = create_engine(uri, pool_pre_ping=True, connect_args={"connect_timeout": 5})
+        if engine.dialect.name != "postgresql":
+            return ["A real PostgreSQL connection is required for schema verification"]
         with engine.connect() as connection:
-            current = connection.execute(text("SELECT CURRENT_DATABASE()"))
-            current.scalar_one()
-            tables = set(inspect(connection).get_table_names())
-            missing = REQUIRED_TABLES - tables
-            if missing:
-                failures.append("Required database tables missing: " + ", ".join(sorted(missing)))
-            if "alembic_version" in tables:
-                revisions = {row[0] for row in connection.execute(
-                    text("SELECT version_num FROM alembic_version"))}
-                if revisions != {HEAD_REVISION}:
-                    failures.append("Database is not at the approved Stage 2 Alembic head")
-            if "settlement_entries" in tables:
-                columns = {col["name"] for col in inspect(connection).get_columns("settlement_entries")}
-                for col in ("payment_id", "bill_id", "operation_key", "reverses_entry_id"):
-                    if col not in columns:
-                        failures.append(f"Settlement ledger is missing its {col} column")
+            # Enforce server-side read-only mode *before* inspecting metadata.
+            connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+            return audit_connection(connection)
     except Exception:
-        failures.append("Database connection or schema check failed; inspect staging logs")
+        return ["Database connection or schema check failed; inspect staging logs"]
     finally:
         if engine is not None:
             engine.dispose()
-    return failures
 
 
 def main(argv=None, env=None) -> int:
@@ -95,6 +226,7 @@ def main(argv=None, env=None) -> int:
     args = parser.parse_args(argv)
     env = dict(os.environ if env is None else env)
     failures = validate_environment(env, args.mode)
+    failures.extend(audit_revision_graph())
     # Do not attempt connections if other critical validation failed.
     if args.connect and not failures:
         failures.extend(verify_database(env.get("DB_URL") or env["DATABASE_URL"]))

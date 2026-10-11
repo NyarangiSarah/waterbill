@@ -69,3 +69,11 @@ for actual dated work with true author attribution. A Git email or profile
 entry does not independently establish copyright ownership. Collect documented
 licensing authority, collaborator permissions, human-vs-AI authorship evidence
 and third-party asset inventories before submitting to a codebase buyer.
+
+
+## Stage 3 update (10 October 2026)
+
+Use `docs/stage3-audit-runbook.md` for the stronger write gate, read-only
+account audit, migration graph verification and new PostgreSQL CI tests.
+Stage 3 has no new Alembic revision; the approved head remains
+`d591e367a442`. Locally the PostgreSQL-dependent tests are skipped, not passed.

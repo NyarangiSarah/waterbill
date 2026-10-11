@@ -173,8 +173,17 @@ class PaymentService:
         if payment.allocation_status != AllocationStatus.PENDING_MANUAL:
             return {"success": False, "message": "Payment has already been allocated",
                     "payment": None}
-        if not customer_id:
-            return {"success": False, "message": "customer_id is required",
+        if not customer_id or not meter_account_id:
+            return {"success": False,
+                    "message": "Both customer_id and meter_account_id are required for allocation",
+                    "payment": None}
+        if (payment.customer_id is not None and payment.customer_id != customer_id):
+            return {"success": False,
+                    "message": "Existing customer association requires manual evidence review",
+                    "payment": None}
+        if (payment.meter_account_id is not None and payment.meter_account_id != meter_account_id):
+            return {"success": False,
+                    "message": "Existing meter association requires manual evidence review",
                     "payment": None}
 
         # Verify customer and meter exist

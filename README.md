@@ -1,5 +1,12 @@
 # WaterBill — water-meter reading, billing and payment management
 
+**Stage 3 status:** Read-only account reconciliation, stronger production write
+blocking, manual allocation safeguards, migration graph verification and
+expanded PostgreSQL CI tests are included. **Not production-ready.**
+
+[Stage 3 audit and deployment runbook](docs/stage3-audit-runbook.md) ·
+[Maintainer contact and provenance notice](MAINTAINERS.md)
+
 **Important:** Stage 2 adds a real payment-to-invoice settlement ledger,
 append-only reversals, domain tests, a new migration, and a PostgreSQL CI job.
 Production payment-writing endpoints are deliberately **disabled**, because

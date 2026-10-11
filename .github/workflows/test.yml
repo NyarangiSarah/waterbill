@@ -29,5 +29,7 @@ jobs:
               ast.parse(p.read_text(encoding='utf-8'), filename=str(p))
           print(f'Syntax checked {len(candidates)} first-party Python files')
           PY
+      - name: Confirm continuous Alembic revision chain
+        run: python scripts/verify_revision_chain.py
       - name: Core regression suite
         run: python -m pytest -q tests/unit

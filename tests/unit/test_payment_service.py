@@ -244,3 +244,48 @@ def test_report_tracks_reversed_payments_separately(payment_environment, monkeyp
     assert summary["reversed_amount_decimal"] == "9.00"
     assert summary["reversed_count"] == 1
     assert summary["pending_allocation_count"] == 0
+
+
+def test_manual_allocation_requires_customer_and_meter_not_only_customer(payment_environment):
+    e = payment_environment
+    payment = e.service.create_payment(sample_payment())["payment"]
+    payment.allocation_status = e.AllocationStatus.PENDING_MANUAL
+    result = e.service.allocate_payment(payment.id, "C001", None)
+    assert not result["success"]
+    assert e.session["commits"] == 1
+    assert payment.allocation_status == e.AllocationStatus.PENDING_MANUAL
+
+
+def test_manual_allocation_refuses_to_reassign_known_customer(payment_environment):
+    e = payment_environment
+    payment = e.service.create_payment(sample_payment())["payment"]
+    payment.allocation_status = e.AllocationStatus.PENDING_MANUAL
+    e.customers["C002"] = SimpleNamespace(id="C002")
+    e.meters["M002"] = SimpleNamespace(id="M002", customer_id="C002")
+    result = e.service.allocate_payment(payment.id, "C002", "M002")
+    assert not result["success"]
+    assert "customer association" in result["message"]
+    assert payment.customer_id == "C001"
+
+
+def test_manual_allocation_refuses_to_reassign_known_meter(payment_environment):
+    e = payment_environment
+    payment = e.service.create_payment(sample_payment())["payment"]
+    payment.allocation_status = e.AllocationStatus.PENDING_MANUAL
+    e.meters["M002"] = SimpleNamespace(id="M002", customer_id="C001")
+    result = e.service.allocate_payment(payment.id, "C001", "M002")
+    assert not result["success"]
+    assert "meter association" in result["message"]
+    assert payment.meter_account_id == "M001"
+
+
+def test_manual_allocation_can_assign_only_previously_unmatched_verified_funds(payment_environment):
+    e = payment_environment
+    payment = e.service.create_payment(sample_payment())["payment"]
+    payment.allocation_status = e.AllocationStatus.PENDING_MANUAL
+    payment.customer_id = None
+    payment.meter_account_id = None
+    result = e.service.allocate_payment(payment.id, "C001", "M001")
+    assert result["success"]
+    assert payment.customer_id == "C001" and payment.meter_account_id == "M001"
+    assert payment.allocation_status == e.AllocationStatus.MANUALLY_ALLOCATED

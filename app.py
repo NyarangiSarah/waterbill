@@ -9,18 +9,18 @@ from views.api2.payment import mobile_payment_bp
 
 from flask import Flask, session, g, request, jsonify
 from flask_login import current_user
-from flask_cors import CORS
 from flask_migrate import Migrate
 from views import app_views, cache
 from db.create import db, create_super_user
 from config import config
 from flask_login import LoginManager
 from modules.utils.mailer import mail
-from modules.utils.service_auth import valid_service_bearer
+from modules.utils.service_auth import valid_service_bearer, mobile_write_block_reason
 from modules.admin.users import Users
 from modules.flask_filters import load_flask_filters
 from datetime import timedelta
 from flask_compress import Compress
+from sqlalchemy.engine import make_url
 from db.models import *
 #from flask_jwt_extended import JWTManager
 #from views.auth import auth_bp
@@ -63,8 +63,9 @@ def load_config(flask_app: Flask) -> None:
     """Load config and reject a production deployment without essential secrets."""
     deployment = os.getenv("PROJECT_ENV", "development").lower()
     if deployment == "production":
-        missing = [key for key in ("SECRET_KEY", "DB_URL", "MOBILE_API_TOKEN")
-                   if not os.getenv(key)]
+        missing = [key for key in ("SECRET_KEY", "MOBILE_API_TOKEN") if not os.getenv(key)]
+        if not (os.getenv("DB_URL") or os.getenv("DATABASE_URL")):
+            missing.append("DB_URL or DATABASE_URL")
         if missing:
             raise RuntimeError("Missing production settings: " + ", ".join(missing))
         if any(os.environ[key].startswith(("REPLACE_", "CHANGE_ME"))
@@ -72,7 +73,16 @@ def load_config(flask_app: Flask) -> None:
             raise RuntimeError("Replace all example production secrets")
         if len(os.environ["SECRET_KEY"]) < 32 or len(os.environ["MOBILE_API_TOKEN"]) < 32:
             raise RuntimeError("Production secrets must contain at least 32 characters")
-        if os.environ["DB_URL"].startswith("sqlite:"):
+        if (os.getenv("DB_URL") and os.getenv("DATABASE_URL")
+                and os.environ["DB_URL"] != os.environ["DATABASE_URL"]):
+            raise RuntimeError("DB_URL and DATABASE_URL cannot disagree")
+        if os.environ["SECRET_KEY"] == os.environ["MOBILE_API_TOKEN"]:
+            raise RuntimeError("SECRET_KEY and MOBILE_API_TOKEN must be different secrets")
+        try:
+            db_url = make_url(os.getenv("DB_URL") or os.environ["DATABASE_URL"])
+        except Exception as exc:
+            raise RuntimeError("Invalid production database connection URL") from exc
+        if not db_url.drivername.startswith("postgresql") or not db_url.database:
             raise RuntimeError("A production PostgreSQL DB_URL is required")
         flask_app.config.from_object(config.ProductionConfig)
     else:
@@ -88,8 +98,8 @@ def create_app():
     """
     flask_app = Flask(__name__)
 
-    # handle cross-origin resource sharing
-    CORS(flask_app, resources={r"/api/mpesa/callback/*": {"origins": "*"}})
+    # Provider-to-provider notifications do not need browser CORS. In
+    # particular, do not grant wildcard browser access to payment callbacks.
 
     # compress the response
     Compress(flask_app)
@@ -119,19 +129,14 @@ def create_app():
             return jsonify({"error": "Mobile API authentication is not configured"}), 503
         if not valid_service_bearer(request.headers.get("Authorization"), configured):
             return jsonify({"error": "Authentication required"}), 401
-        # This repository has no live provider verification adapter. Reject
-        # money-changing HTTP requests in production, regardless of service
-        # token, to avoid recording a forged claim as settled funds.
-        money_endpoints = {
-            "mobile_payment_bp.create_payment",
-            "mobile_payment_bp.apply_bill_settlement",
-            "mobile_payment_bp.reverse_recorded_payment",
-        }
-        if request.endpoint in money_endpoints:
-            if (os.getenv("PROJECT_ENV", "development").lower() == "production"
-                    or not flask_app.config.get("ALLOW_TEST_PAYMENT_INGESTION", False)):
-                return jsonify({"error":
-                    "Payment operations disabled pending verified provider integration"}), 503
+        reason = mobile_write_block_reason(
+            deployment=os.getenv("PROJECT_ENV", "development"),
+            blueprint=request.blueprint,
+            method=request.method,
+            staging_payment_enabled=flask_app.config.get("ALLOW_TEST_PAYMENT_INGESTION", False),
+        )
+        if reason:
+            return jsonify({"error": reason}), 503
         return None
     # Initialize flask_sqlalchemy and migration objects
     db.init_app(flask_app)

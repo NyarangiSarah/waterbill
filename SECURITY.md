@@ -57,3 +57,20 @@ The repair package contains source files but **does not include `.git`, credenti
   requiring source-of-funds evidence, not a configuration switch.
 - Two skipped local tests specifically require a PostgreSQL database. A CI
   workflow was added to execute them; it has not yet been run in GitHub.
+
+## Stage 3 protection changes and contact
+
+The shared mobile server-token API is now read-only in production across all
+legacy mobile blueprints; all non-read-only payment requests require explicit
+staging opt-in even when the server token is valid. This temporary rule is
+more restrictive than Stage 2 but still does **not** establish per-user
+identity, permissions, customer scoping, CSRF defenses or provider trust.
+
+Stage 3 adds a read-only schema/financial consistency audit and rejects manual
+reassignment of an existing payment's known meter/customer IDs. It does not
+backfill older data, prove an M-Pesa transaction or validate a real deployment.
+
+**User-designated contact for maintenance/security reports:**
+kingharryde1@gmail.com (unverified contact, not proof of copyright ownership).
+See `MAINTAINERS.md` for provenance and licensing limitations. This address
+will be publicly visible if this source is published.

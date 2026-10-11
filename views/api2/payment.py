@@ -148,10 +148,11 @@ def allocate_payment(payment_id):
     try:
         data = request.get_json()
         
-        if not data or not data.get('customer_id'):
+        if (not isinstance(data, dict) or not data.get('customer_id')
+                or not data.get('meter_account_id')):
             return jsonify({
                 "success": False,
-                "error": "customer_id is required"
+                "error": "customer_id and meter_account_id are required"
             }), 400
         
         result = PaymentService.allocate_payment(
