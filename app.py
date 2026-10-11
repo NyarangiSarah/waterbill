@@ -119,6 +119,19 @@ def create_app():
             return jsonify({"error": "Mobile API authentication is not configured"}), 503
         if not valid_service_bearer(request.headers.get("Authorization"), configured):
             return jsonify({"error": "Authentication required"}), 401
+        # This repository has no live provider verification adapter. Reject
+        # money-changing HTTP requests in production, regardless of service
+        # token, to avoid recording a forged claim as settled funds.
+        money_endpoints = {
+            "mobile_payment_bp.create_payment",
+            "mobile_payment_bp.apply_bill_settlement",
+            "mobile_payment_bp.reverse_recorded_payment",
+        }
+        if request.endpoint in money_endpoints:
+            if (os.getenv("PROJECT_ENV", "development").lower() == "production"
+                    or not flask_app.config.get("ALLOW_TEST_PAYMENT_INGESTION", False)):
+                return jsonify({"error":
+                    "Payment operations disabled pending verified provider integration"}), 503
         return None
     # Initialize flask_sqlalchemy and migration objects
     db.init_app(flask_app)

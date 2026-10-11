@@ -1,3 +1,4 @@
 # Unit tests use SQLAlchemy exceptions / query helpers without a running DB.
 pytest>=8.0,<10
 SQLAlchemy>=2.0,<2.1
+alembic>=1.13,<2

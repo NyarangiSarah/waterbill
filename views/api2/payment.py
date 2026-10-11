@@ -1,6 +1,9 @@
 from flask import Blueprint, request, jsonify
-from datetime import datetime, date
+from datetime import datetime
 from modules.payment.payment import PaymentService
+from modules.payment.settlement_service import SettlementService, LedgerNotFound
+from modules.payment.ledger_rules import LedgerConflict
+from flask import current_app
 
 mobile_payment_bp = Blueprint("mobile_payment_bp", __name__)
 
@@ -11,10 +14,9 @@ def create_payment():
     
     Expected JSON payload:
     {
-        "customer_id": 1,  # Optional - if known from phone number lookup
-        "meter_account_id": 2,  # Optional - if known from phone number lookup
-        "bill_id": 5,  # Optional
-        "amount": 1000.00,
+        "customer_id": "uuid",  # Optional - verified by trusted backend
+        "meter_account_id": "uuid",  # Optional - verified by trusted backend
+        "amount": "1000.00",
         "mpesa_transaction_id": "QWE123XYZ",
         "mpesa_phone_number": "254712345678",
         "account_reference": "ACC-001"  # This should be the METER NUMBER per your doc
@@ -37,8 +39,11 @@ def create_payment():
             }), 400
 
         # Never permit a client to assert gateway settlement status.
-        if "status" in data or "allocation_status" in data:
-            return jsonify({"success": False, "error": "Status fields are read-only"}), 400
+        if any(field in data for field in (
+            "status", "allocation_status", "bill_id", "payment_reference"
+        )):
+            return jsonify({"success": False, "error":
+                            "Status and bill settlement fields are read-only"}), 400
         
         # Create payment using your updated service
         result = PaymentService.create_payment(data)
@@ -236,12 +241,9 @@ def payments_report():
 @mobile_payment_bp.route("/api/mobile/payments/<string:payment_id>/status", methods=["PUT"])
 def update_payment_status(payment_id):
     """
-    Update payment status
-    
-    Expected JSON payload:
-    {
-        "status": "completed" | "pending" | "failed" | "cancelled"
-    }
+    Close a pending/unverified payment as failed or cancelled.
+    Only independently verified notices may be recorded as completed;
+    use POST /reverse to reverse a completed payment with ledger entries.
     """
     try:
         from db.models import PaymentStatus
@@ -287,3 +289,92 @@ def delete_payment(payment_id):
     """Disallow destructive deletion of financial transactions."""
     return jsonify({"success": False, "error":
                     "Payment deletion is disabled; use a documented reversal"}), 405
+
+
+def _settlement_error(exc):
+    if isinstance(exc, LedgerNotFound):
+        code = 404
+    elif isinstance(exc, LedgerConflict):
+        code = 409
+    else:
+        code = 400
+    return jsonify({"success": False, "error": str(exc)}), code
+
+
+def _internal_actor():
+    # A service credential is not an identity for the individual human who
+    # initiated a request. Replace with verified user identity/RBAC before
+    # exposing to multiple operators or consumer mobile applications.
+    return current_app.config.get("MOBILE_SERVICE_ACTOR", "waterbill-internal-api")
+
+
+@mobile_payment_bp.route("/api/mobile/payments/<string:payment_id>/settlements", methods=["POST"])
+def apply_bill_settlement(payment_id):
+    """Post a confirmed credit against one bill's new water charges."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"success": False, "error": "JSON object required"}), 400
+    if not data.get("bill_id") or "amount" not in data:
+        return jsonify({"success": False, "error": "bill_id and amount are required"}), 400
+    try:
+        result = SettlementService.apply(
+            payment_id, data["bill_id"], data["amount"],
+            operation_key=request.headers.get("Idempotency-Key"),
+            actor_id=_internal_actor(),
+        )
+        item = result["entry"]
+        return jsonify({
+            "success": True, "entry_id": item.id, "payment_id": item.payment_id,
+            "bill_id": item.bill_id, "amount": format(item.amount, ".2f"),
+            "duplicate": result["duplicate"],
+        }), 200 if result["duplicate"] else 201
+    except (ValueError, LedgerConflict) as exc:
+        return _settlement_error(exc)
+    except Exception:
+        current_app.logger.exception("Settlement failed")
+        return jsonify({"success": False, "error": "Settlement processing failed"}), 500
+
+
+@mobile_payment_bp.route("/api/mobile/payments/<string:payment_id>/reverse", methods=["POST"])
+def reverse_recorded_payment(payment_id):
+    """An *already verified* refund/reversal event from the trusted backend."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"success": False, "error": "JSON object required"}), 400
+    try:
+        result = SettlementService.reverse_payment(
+            payment_id, operation_key=request.headers.get("Idempotency-Key"),
+            actor_id=_internal_actor(), reason=data.get("reason"),
+        )
+        return jsonify({
+            "success": True, "payment_id": payment_id,
+            "reversal_id": result["reversal"].id,
+            "reversed_entries": result["reversed_entries"],
+            "duplicate": result["duplicate"],
+        }), 200 if result["duplicate"] else 201
+    except (ValueError, LedgerConflict) as exc:
+        return _settlement_error(exc)
+    except Exception:
+        current_app.logger.exception("Reversal processing failed")
+        return jsonify({"success": False, "error": "Reversal processing failed"}), 500
+
+
+@mobile_payment_bp.route("/api/mobile/payments/<string:payment_id>/settlements", methods=["GET"])
+def payment_settlement_history(payment_id):
+    """Read audit entries without deleting or rewriting payment history."""
+    try:
+        entries = SettlementService.history(payment_id)
+        return jsonify({"success": True, "entries": [{
+            "id": entry.id, "bill_id": entry.bill_id,
+            "payment_id": entry.payment_id, "entry_type": entry.entry_type,
+            "amount": format(entry.amount, ".2f"),
+            "reverses_entry_id": entry.reverses_entry_id,
+            "operation_key": entry.operation_key,
+            "actor_id": entry.actor_id,
+            "recorded_at": entry.recorded_at.isoformat(),
+        } for entry in entries]}), 200
+    except (ValueError, LedgerConflict) as exc:
+        return _settlement_error(exc)
+    except Exception:
+        current_app.logger.exception("Settlement history failed")
+        return jsonify({"success": False, "error": "Unable to read settlement history"}), 500

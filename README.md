@@ -1,5 +1,17 @@
 # WaterBill — water-meter reading, billing and payment management
 
+**Important:** Stage 2 adds a real payment-to-invoice settlement ledger,
+append-only reversals, domain tests, a new migration, and a PostgreSQL CI job.
+Production payment-writing endpoints are deliberately **disabled**, because
+provider authenticity verification and individual operator authorization have
+not been implemented. Do not deploy for real customer funds.
+
+[Stage 2 financial design](docs/settlement-ledger.md) ·
+[Deployment verification](docs/deployment-verification.md) ·
+[Security review](SECURITY.md)
+
+## Application overview
+
 WaterBill is a Flask/SQLAlchemy application for managing customers, vending points, water-meter accounts, meter readings, customer bills, and payment records. It includes an administrative web interface and legacy `/api/mobile/*` endpoints. The repository is under technical review; it is **not certified production-ready**.
 
 > **Origin and licensing:** The existing Git history, original contributors, and third-party static assets must be verified separately from this AI-assisted repair. This patch does not represent a new history or make ownership claims.
@@ -54,7 +66,10 @@ An absent/weak token fails closed. These endpoints include financial writes and 
 
 A `POST /api/mobile/payments` event is recorded as paid only on the assumption that **your trusted backend has already verified the actual M-Pesa provider event**. This repository does not validate a provider-signed callback; do not expose this method directly to untrusted gateway/client traffic.
 
-When the caller supplies `customer_id`, it must be valid; an explicitly named meter must belong to that customer. Unknown/ambiguous allocations remain pending for manual review. Customer/meter association is **not yet a full ledger allocation to outstanding bills**.
+When the caller supplies `customer_id`, it must be valid; an explicitly named meter must belong to that customer. Unknown/ambiguous allocations remain pending for manual review. Customer/meter association is **not a ledger allocation**. Stage 2 adds an
+explicit bill-level settlement endpoint in staging, backed by immutable journal
+entries; see `docs/settlement-ledger.md`. Production financial writes remain
+disabled until a verified provider connector exists.
 
 ## Database changes
 
@@ -75,3 +90,20 @@ The original baseline migration was present locally but excluded from Git by the
 Run `python -m pytest -q tests/unit`. The GitHub Actions workflow executes this suite and syntax-checks the first-party Python files. Tests in `tests/test_*.py` from the original archive are **legacy scripts** that performed DB I/O at import time or imported stale modules. They have been retained for provenance but are excluded from the clean unit suite until reworked as genuine integration tests.
 
 See `docs/architecture.md`, `docs/test-plan.md`, and `SECURITY.md` for known limitations, threats, testing gaps, and deployment checklists. A passing unit suite is **not** a completed deployment test, a security certification, an ownership determination, or evidence of human authorship.
+
+## Stage 2 additional tests and database changes
+
+`migrations/versions/d591e367a442_append_only_settlement_ledger.py` adds
+`settlement_entries` and `payment_reversals`, retaining legacy payment rows
+and statements. Apply only after a staging migration rehearsal and backups.
+
+```bash
+python -m pytest -q tests/unit
+python scripts/deploy_preflight.py --mode staging
+# After configuring a disposable staging PostgreSQL database:
+python scripts/deploy_preflight.py --mode staging --connect
+```
+
+A second CI workflow provisions PostgreSQL 16 and runs the row-lock and
+migration tests that cannot be validated by SQLite. Do not claim that workflow
+has passed until GitHub reports success on the authentic repository.

@@ -46,6 +46,11 @@ class Config:
     # A temporary protection mechanism for legacy server-to-server /api/mobile
     # endpoints. Never bundle or hardcode this in a public client application.
     MOBILE_API_TOKEN = os.getenv("MOBILE_API_TOKEN")
+    MOBILE_SERVICE_ACTOR = "waterbill-internal-api"
+    # Explicit staging-only switch; never enable unauthenticated provider claims
+    # on production. Payment intake/settlement remains blocked in production
+    # until a verified M-Pesa adapter and operator RBAC are implemented.
+    ALLOW_TEST_PAYMENT_INGESTION = _flag("ALLOW_TEST_PAYMENT_INGESTION")
 
 
 class ProductionConfig(Config):

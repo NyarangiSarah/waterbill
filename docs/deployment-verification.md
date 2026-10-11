@@ -1,0 +1,71 @@
+# Deployment verification and release checklist — Stage 2
+
+**Current result: BLOCKED for production.** Do not mistake test counts for
+completion of security, provider verification or ownership requirements.
+
+## Local deterministic verification
+
+1. Target Python 3.11 for the dependency baseline; create a fresh environment.
+2. Install dependencies for isolated checks: `pip install -r requirements-test.txt`.
+3. Run `python -m pytest -q tests/unit`, then syntax-check all first-party `.py`
+   files. SQLite SQLAlchemy service tests exercise real commits, FKs, unique
+   constraints and the actual settlement model classes. SQLite ignores
+   `SELECT FOR UPDATE`; the separate PostgreSQL gate is mandatory.
+4. Generate two *different*, sufficiently random secrets for `SECRET_KEY` and
+   `MOBILE_API_TOKEN`; do not put either into public clients or repositories.
+5. Set `DB_URL` to a **disposable staging PostgreSQL database** and run:
+
+   ```bash
+   python scripts/deploy_preflight.py --mode staging
+   python scripts/deploy_preflight.py --mode staging --connect
+   ```
+
+   The second command checks metadata and the Alembic revision by read-only
+   queries. It does **not** migrate or verify financial data.
+
+## PostgreSQL CI job
+
+`.github/workflows/postgres-verification.yml` starts PostgreSQL 16 with CI-only
+credentials and runs `test_settlement_ledger.py` and
+`test_settlement_migration.py` using `WATERBILL_TEST_DATABASE_URL`. These tests:
+
+- exercise transaction writes and replay protection on a real database;
+- attempt two concurrent credits to the same bill and require one to fail;
+- execute the actual new ledger Alembic revision in an isolated temporary
+  schema and inspect its unique keys, foreign keys, check constraints and
+  destructive-downgrade protection.
+
+**Limitation:** The migration test seeds temporary parent tables to isolate the
+new revision. It does NOT prove the full legacy Alembic chain matches an
+existing customer deployment. The Github workflow has not been run/verified
+from this offline environment. Inspect the live CI logs, not just YAML.
+
+## Database rollout after CI
+
+1. Back up staging and confirm a restoration (not simply a backup command).
+2. Inspect existing `mpesa_transaction_id` duplicates, legacy
+   `payment_allocations`, direct bill IDs, account opening balances, money
+   columns and enum status values. Never auto-merge duplicate funds.
+3. Rehearse **all** Alembic migrations from the actual staging schema. The
+   original baseline may not represent current live deployments; review drift.
+4. Validate table constraints and concurrent idempotency behavior against
+   staged, anonymized financial evidence.
+5. Run role/tenant authorization tests, webhook authenticity checks,
+   transaction and reversal provider confirmations, audit log checks, restore
+   drills, monitored rollback and operational incident response.
+6. Perform a live HTTP smoke test with test credentials and a sandbox provider,
+   never a real user's funds. Enable staging money-writing endpoints only under
+   controlled testing by setting `ALLOW_TEST_PAYMENT_INGESTION=true`.
+7. Production payment writes remain **hard-blocked** regardless of that flag.
+   A new audited provider adapter, per-operator RBAC and release approval are
+   required before removing the gate.
+
+## Ownership and GitHub evidence
+
+There are only **six original commits** in the supplied Git archive, and this
+repair does not change historical timestamps, authors, or contribution counts.
+Apply reviewed overlays on the authentic checkout and create new commits only
+for actual dated work with true author attribution. A Git email or profile
+entry does not independently establish copyright ownership. Collect documented
+licensing authority, collaborator permissions, human-vs-AI authorship evidence
+and third-party asset inventories before submitting to a codebase buyer.

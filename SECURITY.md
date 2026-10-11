@@ -8,7 +8,11 @@
 2. **Review the original ignored `config/.env`.** A runtime `.env` existed in the submitted ZIP. It was not included in this repair distribution. Rotate any active API, mail, database, M-Pesa or Flask secrets it contained; do not copy it to GitHub or issue attachments.
 3. **Do not rely on the temporary shared mobile API token for mobile users.** An untrusted mobile app would expose it. Implement individually authenticated users, roles, tenant/branch data scoping, rate limits and write audit trails before publishing the endpoints.
 4. **Verify M-Pesa payment confirmations out of band.** Only a trusted gateway connector should invoke payment creation, after the provider transaction and merchant/paybill have been validated. The current code does not prove the payment was received.
-5. **Do not treat an attached customer/meter as applied funds.** Full allocation to `PaymentAllocation` and `Bill.amount_paid/outstanding_due`, with atomic reversals, is not implemented or verified in this repair.
+5. **Do not treat an attached customer/meter as applied funds.** Stage 2 has
+   added a separate append-only settlement ledger, atomic reversals and
+   bill-balance materialization. It is not approved for real funds: it requires
+   verified provider events, real PostgreSQL CI, historical data review and
+   authenticated individual operators. Production payment writes fail closed.
 6. **Review authorization on the administrative web routes.** Session authentication may not imply permission to change another customer's records. Test branch and tenant scoping, CSRF protections, and privilege escalation.
 7. **Review dependencies and external assets.** The supplied legacy requirements contained conflicting version generations; the new direct dependency baseline is not a fully resolved lock file. Audit package advisories before production. Review third-party icon, font, image, and template licenses before offering source-code licensing.
 
@@ -35,3 +39,21 @@ The repair package contains source files but **does not include `.git`, credenti
 - Compromised third-party packages or repository history containing older credentials.
 
 **Never declare this application safe for real payments solely because the unit tests pass.**
+
+## Stage 2 financial safety controls
+
+- New ledger operations explicitly forbid double crediting a carry-forward,
+  posting above bill charges, spending payment funds twice, assigning a payment
+  to a different meter, or changing a completed payment's status directly.
+- Reversals preserve the original applications as historical evidence; each
+  counter-entry references an original posting, and a unique payment reversal
+  event prevents multiple full reversals.
+- The shared-token API **does not prove provider payment authenticity**.
+  Production `create_payment`, bill settlement, and payment reversal HTTP
+  endpoints are disabled independent of environment feature flags. Staging is
+  opt-in only. Real payment processing remains a release blocker.
+- Mismatched historic amounts, opening debt and old payment allocations are
+  blocked instead of silently altered. Treat these as a reconciliation project
+  requiring source-of-funds evidence, not a configuration switch.
+- Two skipped local tests specifically require a PostgreSQL database. A CI
+  workflow was added to execute them; it has not yet been run in GitHub.

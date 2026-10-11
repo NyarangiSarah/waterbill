@@ -204,3 +204,43 @@ def test_payments_cannot_be_destroyed(payment_environment):
     payment = e.service.create_payment(sample_payment())["payment"]
     result = e.service.delete_payment(payment.id)
     assert not result["success"] and len(e.rows) == 1
+
+
+def test_direct_status_change_cannot_create_verified_funds(payment_environment):
+    e = payment_environment
+    payment = e.service.create_payment(sample_payment())["payment"]
+    result = e.service.update_status(payment.id, e.PaymentStatus.REVERSED)
+    assert result["success"] is False
+    assert payment.status == e.PaymentStatus.COMPLETED
+    assert e.session["commits"] == 1
+
+
+def test_legacy_status_change_cannot_revive_reversed_payment(payment_environment):
+    e = payment_environment
+    payment = e.service.create_payment(sample_payment())["payment"]
+    payment.status = e.PaymentStatus.REVERSED
+    result = e.service.update_status(payment.id, e.PaymentStatus.COMPLETED)
+    assert not result["success"] and payment.status == e.PaymentStatus.REVERSED
+
+
+def test_report_tracks_reversed_payments_separately(payment_environment, monkeypatch):
+    from datetime import date
+    e = payment_environment
+    Payment = e.rows.__class__  # List runtime type is immaterial to the report.
+    first = SimpleNamespace(amount=Decimal("21.10"), status=e.PaymentStatus.COMPLETED,
+                            allocation_status=e.AllocationStatus.AUTO_ALLOCATED)
+    second = SimpleNamespace(amount=Decimal("9.00"), status=e.PaymentStatus.REVERSED,
+                             allocation_status=e.AllocationStatus.PENDING_MANUAL)
+    third = SimpleNamespace(amount=Decimal("3.50"), status=e.PaymentStatus.PENDING,
+                            allocation_status=e.AllocationStatus.PENDING_MANUAL)
+    for item in (first, second, third):
+        item.schema = SimpleNamespace(dump=lambda p: {"amount": str(p.amount)})
+    monkeypatch.setattr(e.service, "list_payments", staticmethod(
+        lambda **kwargs: [first, second, third]))
+    report = e.service.generate_payments_report(date(2026, 1, 1), date(2026, 2, 1))
+    summary = report["summary"]
+    assert summary["gross_recorded_amount_decimal"] == "33.60"
+    assert summary["net_completed_amount_decimal"] == "21.10"
+    assert summary["reversed_amount_decimal"] == "9.00"
+    assert summary["reversed_count"] == 1
+    assert summary["pending_allocation_count"] == 0

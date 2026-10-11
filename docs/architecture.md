@@ -51,3 +51,12 @@ The first migration is the original baseline, previously omitted from Git; a new
 ## Licensing provenance and engineering caveats
 
 The source tree includes styles, templates, icons and other media that may be third-party. Their presence does not establish copyright ownership or count toward qualifying first-party lines. Git commits and issue/PR metadata must be authentic and verifiable on the user's actual GitHub repository. This repair does not create historical records or demonstrate human vs AI authorship.
+
+## Stage 2: post-verification settlement ledger
+
+See [settlement-ledger.md](settlement-ledger.md) for the accounting model,
+append-only reversal events, new HTTP routes, reconciliation guards, and
+statement snapshot/current balance distinction. Existing `PaymentAllocation`
+rows remain legacy data and are **not** silently converted. Financial writes
+are deliberately disabled at the production API boundary until M-Pesa event
+verification and RBAC are built.

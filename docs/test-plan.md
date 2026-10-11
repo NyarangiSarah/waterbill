@@ -30,3 +30,19 @@ These tests are useful but intentionally **do not assert a real deployed Flask a
 8. **Legacy scripts:** Replace the three database-mutating `tests/test_*.py` files with isolated integration tests rather than counting them as regression coverage.
 
 **No CI job, Pytest result or line count here is evidence that any of these remaining gates passed.**
+
+## Stage 2 targeted scenarios
+
+- SQLAlchemy-backed SQLite transactions and actual new settlement ORM classes:
+  split payments, carried-forward balances, over-allocation rejection,
+  partial invoices, exact-cent validation, transaction replay, cross-meter
+  misuse, status immutability, account corruption and audited full reversals.
+- New migration upgrade/downgrade/foreign-key/index/check constraint tests in
+  SQLite. Legacy financial history is not fabricated or rewritten.
+- Two PostgreSQL-only cases: real migration/constraint validation and
+  two-thread concurrent attempt to spend the same funds twice. These are
+  skipped locally when `WATERBILL_TEST_DATABASE_URL` is absent, and executed
+  by the PostgreSQL GitHub Actions workflow when connected.
+- Read-only deployment configuration and metadata preflight; **production
+  payment writes remain blocked** because provider authentication and RBAC
+  have not been implemented.

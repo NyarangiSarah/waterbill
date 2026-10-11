@@ -242,25 +242,28 @@ class PaymentService:
                 "payment": None
             }
 
-        old_status = payment.status
-        payment.status = (new_status if isinstance(new_status, PaymentStatus)
-                          else PaymentStatus(new_status))
-        payment.updated_at = datetime.utcnow()
-        
-        try:
-            db.session.commit()
-            return {
-                "success": True,
-                "message": f"Payment {payment_id} status updated from {old_status} to {payment.status}",
-                "payment": payment
-            }
-        except Exception as e:
-            db.session.rollback()
+        # A client must not turn an unverified pending notice into completed.
+        # Settled payments are immutable; use SettlementService.reverse_payment
+        # to reverse the accounting entries and record an audit event atomically.
+        target = new_status if isinstance(new_status, PaymentStatus) else PaymentStatus(new_status)
+        if target == payment.status:
+            return {"success": True, "message": "No status change", "payment": payment}
+        if payment.status != PaymentStatus.PENDING or target not in {
+            PaymentStatus.CANCELLED, PaymentStatus.FAILED
+        }:
             return {
                 "success": False,
-                "message": "Failed to update payment status",
-                "payment": None
+                "message": "Direct settlement status changes are disabled; use verified payment intake or the reversal service",
+                "payment": None,
             }
+        payment.status = target
+        payment.updated_at = datetime.utcnow()
+        try:
+            db.session.commit()
+            return {"success": True, "message": "Pending payment closed", "payment": payment}
+        except Exception:
+            db.session.rollback()
+            return {"success": False, "message": "Failed to update payment status", "payment": None}
 
     @staticmethod
     def get_payment(payment_id):
@@ -304,25 +307,38 @@ class PaymentService:
         """Generate payments report by date range"""
         payments = PaymentService.list_payments(start_date=start_date, end_date=end_date)
         
-        # Accumulate in decimal, not binary floats (0.1 + 0.2 must round to 0.30).
+        # This endpoint is a payment-event report, NOT a settlement journal.
+        # Failed, pending and reversed provider notices are not net receipts.
         total_amount = sum((Decimal(str(p.amount)) for p in payments), Decimal("0.00"))
-        completed_payments = [p for p in payments if p.status == PaymentStatus.COMPLETED]
-        pending_payments = [p for p in payments if p.status == PaymentStatus.PENDING]
-        unallocated = [p for p in payments if p.allocation_status == AllocationStatus.PENDING_MANUAL]
-        
+        completed = [p for p in payments if p.status == PaymentStatus.COMPLETED]
+        reversed_items = [p for p in payments if p.status == PaymentStatus.REVERSED]
+        pending = [p for p in payments if p.status == PaymentStatus.PENDING]
+        # Reversed payments must not appear in the manual allocation queue.
+        unallocated = [p for p in completed
+                       if p.allocation_status == AllocationStatus.PENDING_MANUAL]
+
+        def total(items):
+            return sum((Decimal(str(p.amount)) for p in items), Decimal("0.00"))
+
+        completed_amount = total(completed)
+        reversed_amount = total(reversed_items)
+        pending_amount = total(pending)
+        pending_allocation_amount = total(unallocated)
         return {
             "payments": [p.schema.dump(p) for p in payments],
             "summary": {
-                "total_amount": float(total_amount),
+                "total_amount": float(total_amount),  # compatibility: gross recorded events
+                "gross_recorded_amount_decimal": format(total_amount, ".2f"),
+                "net_completed_amount_decimal": format(completed_amount, ".2f"),
+                "reversed_amount_decimal": format(reversed_amount, ".2f"),
                 "total_count": len(payments),
-                "completed_count": len(completed_payments),
-                "pending_count": len(pending_payments),
+                "completed_count": len(completed),
+                "reversed_count": len(reversed_items),
+                "pending_count": len(pending),
                 "pending_allocation_count": len(unallocated),
-                "completed_amount": float(sum((Decimal(str(p.amount)) for p in completed_payments), Decimal("0.00"))),
-                "pending_amount": float(sum((Decimal(str(p.amount)) for p in pending_payments), Decimal("0.00"))),
-                "pending_allocation_amount": float(sum(
-                    (Decimal(str(p.amount)) for p in unallocated), Decimal("0.00")
-                )),
+                "completed_amount": float(completed_amount),
+                "pending_amount": float(pending_amount),
+                "pending_allocation_amount": float(pending_allocation_amount),
             },
             "period": {
                 "start_date": start_date.isoformat(),
