@@ -13,6 +13,7 @@ from db.models.meter.meter_account import MeterAccount
 from db.models.customer.customer import Customer
 from db.create import db
 from modules.billing.billing import BillingService
+from modules.billing.rules import (consumption_for, stored_decimal, validate_reading_request)
 
 
 class MeterReadingService:
@@ -20,126 +21,107 @@ class MeterReadingService:
     
     @staticmethod
     def process_meter_reading(
-        meter_account_id: int,
+        meter_account_id: str,
         current_reading: Optional[float] = None,
-        reading_method: str = 'actual',
+        reading_method: str = "actual",
         photo_evidence: Optional[str] = None,
         reading_date: Optional[date] = None,
-        manual_amount: Optional[float] = None
+        manual_amount: Optional[float] = None,
     ) -> Dict[str, Any]:
-        """
-        Process meter reading and generate bill in a single transaction
-        
-        Args:
-            meter_account_id: ID of the meter account
-            current_reading: Current meter reading value
-            reading_method: 'actual', 'estimated', or 'manual'
-            photo_evidence: Path to photo evidence file
-            reading_date: Date of reading (defaults to today)
-            manual_amount: Manual amount when reading is not available
-            
-        Returns:
-            Dictionary containing reading and bill details
+        """Atomically record a reading, generate a bill and advance the meter.
+
+        A row lock serializes updates for the same meter on databases supporting
+        SELECT FOR UPDATE (e.g. PostgreSQL). Uniqueness of reading date is also
+        enforced by a database constraint; this function never commits on error.
         """
         try:
-            # Validate input
-            if not current_reading and not manual_amount:
-                raise ValueError("Either current_reading or manual_amount must be provided")
-            
-            # Fetch meter account
-            meter_account = MeterAccount.query.get(meter_account_id)
-            if not meter_account:
-                raise ValueError(f"Meter account with ID {meter_account_id} does not exist")
-            
-            # Get customer info
-            customer = Customer.query.get(meter_account.customer_id)
-            if not customer:
-                raise ValueError("Customer not found for this meter account")
-            
-            # Set default reading date
-            if not reading_date:
+            validate_reading_request(
+                current_reading=current_reading,
+                manual_amount=manual_amount,
+                reading_method=reading_method,
+            )
+            if reading_date is None:
                 reading_date = date.today()
-            
-            # Get previous reading from the meter account's current reading
-            # This is the last recorded reading on the meter account
-            previous_reading = meter_account.current_reading or Decimal('0.00')
-            
-            print(f"DEBUG: Previous reading from meter account: {previous_reading}")
-            print(f"DEBUG: New current reading: {current_reading}")
-            
-            # Calculate consumption if current reading is provided
-            consumption = None
-            current_reading_decimal = None
-            
-            if current_reading:
-                current_reading_decimal = Decimal(str(current_reading))
-                consumption = current_reading_decimal - previous_reading
-                print(f"DEBUG: Calculated consumption: {consumption}")
-                
-                if consumption < 0:
-                    raise ValueError("Consumption cannot be negative. Current reading is less than previous reading.")
-            
-            # Create meter reading record
+            if not isinstance(reading_date, date) or isinstance(reading_date, datetime):
+                raise ValueError("reading_date must be a date")
+
+            meter_account = (
+                MeterAccount.query.filter_by(id=meter_account_id)
+                .with_for_update()
+                .first()
+            )
+            if meter_account is None:
+                raise ValueError("Meter account not found")
+            if meter_account.status != "active":
+                raise ValueError("Meter account is not active")
+            customer = Customer.query.get(meter_account.customer_id)
+            if customer is None:
+                raise ValueError("Customer not found for this meter account")
+            if (meter_account.last_reading_date is not None
+                    and reading_date < meter_account.last_reading_date):
+                raise ValueError("reading_date precedes the account's last reading")
+
+            previous = stored_decimal(
+                meter_account.current_reading if meter_account.current_reading is not None else 0,
+                name="previous_reading",
+            )
+            current = (
+                stored_decimal(current_reading, name="current_reading")
+                if current_reading is not None else None
+            )
+            consumption = consumption_for(current, previous) if current is not None else None
+            manual_charge = (
+                stored_decimal(manual_amount, name="manual_amount")
+                if manual_amount is not None else None
+            )
+
             meter_reading = MeterReading(
                 meter_account_id=meter_account_id,
                 reading_date=reading_date,
-                current_reading=current_reading_decimal,
-                previous_reading=previous_reading,
+                current_reading=current,
+                previous_reading=previous,
                 consumption=consumption,
-                amount=Decimal(str(manual_amount)) if manual_amount else None,
+                amount=manual_charge,
                 reading_method=reading_method,
                 photo_evidence=photo_evidence,
-                is_validated=False
+                is_validated=False,
             )
-            
             db.session.add(meter_reading)
-            db.session.flush()  # Get the ID without committing
-            
-            # Generate bill using BillingService
-            bill_details = BillingService.generate_bill(
-                meter_reading=meter_reading,
-                meter_account=meter_account,
-                customer=customer
-            )
-            
-            # Update meter account with new current reading and last reading date
-            # The new reading becomes the current reading on the meter account
-            if current_reading_decimal:
-                print(f"DEBUG: Updating meter account current reading from {meter_account.current_reading} to {current_reading_decimal}")
-                meter_account.current_reading = current_reading_decimal
+            db.session.flush()
+            bill_details = BillingService.generate_bill(meter_reading, meter_account, customer)
+            if current is not None:
+                meter_account.current_reading = current
                 meter_account.last_reading_date = reading_date
-            
             db.session.commit()
-            print(f"DEBUG: Transaction committed successfully")
-            
-            # Prepare meter reading data for response
-            meter_reading_data = {
-                "id": meter_reading.id,
-                "meter_account_id": meter_reading.meter_account_id,
-                "reading_date": meter_reading.reading_date.strftime("%Y-%m-%d"),
-                "current_reading": float(meter_reading.current_reading) if meter_reading.current_reading else None,
-                "previous_reading": float(meter_reading.previous_reading) if meter_reading.previous_reading else None,
-                "consumption": float(meter_reading.consumption) if meter_reading.consumption else None,
-                "amount": float(meter_reading.amount) if meter_reading.amount else None,
-                "reading_method": meter_reading.reading_method,
-                "photo_evidence": meter_reading.photo_evidence,
-                "is_validated": meter_reading.is_validated
-            }
-            
+
             return {
-                'success': True,
-                'meter_reading': meter_reading_data,
-                'bill_details': bill_details,
-                'message': 'Meter reading processed and bill generated successfully'
+                "success": True,
+                "meter_reading": {
+                    "id": meter_reading.id,
+                    "meter_account_id": meter_reading.meter_account_id,
+                    "reading_date": meter_reading.reading_date.isoformat(),
+                    "current_reading": float(current) if current is not None else None,
+                    "previous_reading": float(previous),
+                    "consumption": float(consumption) if consumption is not None else None,
+                    "amount": float(manual_charge) if manual_charge is not None else None,
+                    "reading_method": reading_method,
+                    "photo_evidence": photo_evidence,
+                    "is_validated": False,
+                },
+                "bill_details": bill_details,
+                "message": "Meter reading processed and bill generated",
             }
-            
-        except Exception as e:
+        except (ValueError, IntegrityError) as exc:
             db.session.rollback()
-            return {
-                'success': False,
-                'error': str(e),
-                'message': 'Failed to process meter reading'
-            }
+            # A duplicate date is a business conflict, not an internal traceback.
+            message = ("A reading already exists on this date"
+                       if isinstance(exc, IntegrityError) else str(exc))
+            return {"success": False, "error": message,
+                    "message": "Failed to process meter reading"}
+        except Exception:
+            db.session.rollback()
+            return {"success": False, "error": "Unable to process reading",
+                    "message": "Failed to process meter reading"}
 
     @staticmethod
     def get_meter_readings(
@@ -161,6 +143,10 @@ class MeterReadingService:
             List of meter reading dictionaries
         """
         try:
+            if not isinstance(limit, int) or not 1 <= limit <= 200:
+                raise ValueError("limit must be between 1 and 200")
+            if start_date and end_date and start_date > end_date:
+                raise ValueError("start_date cannot exceed end_date")
             # Base query
             query = MeterReading.query
 
@@ -195,10 +181,10 @@ class MeterReadingService:
                     "customer_name": customer.full_name if customer else None,
                     "customer_number": customer.customer_number if customer else None,
                     "reading_date": reading.reading_date.strftime("%Y-%m-%d"),
-                    "current_reading": float(reading.current_reading) if reading.current_reading else None,
-                    "previous_reading": float(reading.previous_reading) if reading.previous_reading else None,
-                    "consumption": float(reading.consumption) if reading.consumption else None,
-                    "amount": float(reading.amount) if reading.amount else None,
+                    "current_reading": float(reading.current_reading) if reading.current_reading is not None else None,
+                    "previous_reading": float(reading.previous_reading) if reading.previous_reading is not None else None,
+                    "consumption": float(reading.consumption) if reading.consumption is not None else None,
+                    "amount": float(reading.amount) if reading.amount is not None else None,
                     "reading_method": reading.reading_method,
                     "photo_evidence": reading.photo_evidence,
                     "is_validated": reading.is_validated,
@@ -210,7 +196,6 @@ class MeterReadingService:
             return readings_list
 
         except Exception as e:
-            print(f"DEBUG: Error getting meter readings: {str(e)}")
             raise e
 
     @staticmethod
@@ -273,7 +258,6 @@ class MeterReadingService:
             return bill_details
 
         except Exception as e:
-            print(f"DEBUG: Error getting bill details: {str(e)}")
             raise e
 
     @staticmethod
@@ -340,47 +324,30 @@ class MeterReadingService:
             }
 
         except Exception as e:
-            print(f"DEBUG: Error getting customer meter accounts: {str(e)}")
             raise e
 
     @staticmethod
-    def set_initial_meter_reading(meter_account_id: int, initial_reading: float) -> Dict[str, Any]:
-        """
-        Set initial reading for a new meter account
-        This should be called when setting up a new meter account
-        
-        Args:
-            meter_account_id: ID of the meter account
-            initial_reading: Initial reading value
-            
-        Returns:
-            Dictionary containing success status and message
-        """
+    def set_initial_meter_reading(meter_account_id: str, initial_reading: float) -> Dict[str, Any]:
+        """Initialize a meter once; do not overwrite its established history."""
         try:
-            # Fetch meter account
-            meter_account = MeterAccount.query.get(meter_account_id)
-            if not meter_account:
-                raise ValueError(f"Meter account with ID {meter_account_id} does not exist")
-            
-            # Set the initial reading as the current reading
-            meter_account.current_reading = Decimal(str(initial_reading))
-            meter_account.last_reading_date = date.today()
-            
+            baseline = stored_decimal(initial_reading, name="initial_reading")
+            meter = (MeterAccount.query.filter_by(id=meter_account_id)
+                     .with_for_update().first())
+            if meter is None:
+                raise ValueError("Meter account not found")
+            has_reading = MeterReading.query.filter_by(meter_account_id=meter_account_id).first()
+            if has_reading is not None or meter.last_reading_date is not None:
+                raise ValueError("Meter baseline cannot be changed after initialization")
+            meter.current_reading = baseline
+            meter.last_reading_date = date.today()
             db.session.commit()
-            
-            print(f"DEBUG: Set initial reading {initial_reading} for meter account {meter_account_id}")
-            
-            return {
-                'success': True,
-                'message': f'Initial reading {initial_reading} set for meter account {meter_account_id}',
-                'meter_account_id': meter_account_id,
-                'initial_reading': float(initial_reading)
-            }
-            
-        except Exception as e:
+            return {"success": True, "message": "Initial reading recorded",
+                    "meter_account_id": meter_account_id, "initial_reading": float(baseline)}
+        except ValueError as exc:
             db.session.rollback()
-            return {
-                'success': False,
-                'error': str(e),
-                'message': 'Failed to set initial meter reading'
-            }
+            return {"success": False, "error": str(exc),
+                    "message": "Failed to set initial meter reading"}
+        except Exception:
+            db.session.rollback()
+            return {"success": False, "error": "Unable to initialize meter",
+                    "message": "Failed to set initial meter reading"}

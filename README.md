@@ -1,2 +1,77 @@
-# CVET
-This is a property management system meant to ease property management and to create a convenient and easy-to-use application for the users.
+# WaterBill — water-meter reading, billing and payment management
+
+WaterBill is a Flask/SQLAlchemy application for managing customers, vending points, water-meter accounts, meter readings, customer bills, and payment records. It includes an administrative web interface and legacy `/api/mobile/*` endpoints. The repository is under technical review; it is **not certified production-ready**.
+
+> **Origin and licensing:** The existing Git history, original contributors, and third-party static assets must be verified separately from this AI-assisted repair. This patch does not represent a new history or make ownership claims.
+
+## What this repair does
+
+- Separates exact-decimal billing rules from database I/O and corrects zero readings, manual zero charges, negative consumption, and overflow behavior.
+- Serializes meter updates with a row lock on PostgreSQL and keeps recording a reading, creating its bill, and advancing its meter within one transaction.
+- Uses randomly suffixed bill references rather than second-resolution timestamps.
+- Corrects UUID route IDs, payment enum comparisons, transaction replay handling, customer-to-meter matching, and the pending manual-allocation report.
+- Adds a unique transaction ID migration that **refuses to run if duplicate transaction IDs already exist**.
+- Removes hard-coded database credentials from current configuration and rejects production start-up when essential secrets are missing.
+- Blocks the legacy mobile API when no sufficiently long server-side token is configured. This is **not** a substitute for per-user mobile authentication.
+- Disables payment deletion, preserves the original Git objects unchanged, and adds isolated regression tests and CI.
+
+## Developer quick start
+
+Use **Python 3.11** for the dependency baseline (dependency compatibility with other Python versions is unverified):
+
+```bash
+python -m venv .venv
+# Linux/macOS
+source .venv/bin/activate
+# Windows PowerShell
+# .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pip install -r requirements-test.txt
+python -m pytest -q tests/unit
+```
+
+Create your local `.env` from `.env.example` and replace every placeholder. A generated secret can be obtained using:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Use that command **separately** to generate the `SECRET_KEY` and `MOBILE_API_TOKEN` values; they must be different. Never put a shared service token in a public Android, iOS, or browser bundle. `MOBILE_API_TOKEN` is only for trusted server-to-server callers.
+
+A development database URI is provided for offline experimentation; the current schema and Alembic migrations were designed around PostgreSQL. **Running the full application against SQLite, including schema creation, has not been verified.** To run the actual site, configure a disposable PostgreSQL database and confirm migrations, seed data, and all optional integrations. The Python-only regression suite above needs neither Flask nor PostgreSQL.
+
+Web entry point: `flask --app 'app:create_app' run` (after installing all application dependencies and configuring the database). Do not run it with debug mode on an externally reachable interface.
+
+## Authentication and mobile API
+
+All `views/api2` blueprints (`customers`, `vending_point`, `meter_reading`, `payment`) now require:
+
+```http
+Authorization: Bearer <SERVER_ONLY_MOBILE_API_TOKEN>
+```
+
+An absent/weak token fails closed. These endpoints include financial writes and personal data; a shared token should be used only on a controlled internal service. **Direct native-mobile use requires a replacement OAuth/JWT identity and role-authorization design with per-customer record scoping**. Changing one header is not equivalent to secure end-user authentication. Existing mobile clients will need integration changes.
+
+A `POST /api/mobile/payments` event is recorded as paid only on the assumption that **your trusted backend has already verified the actual M-Pesa provider event**. This repository does not validate a provider-signed callback; do not expose this method directly to untrusted gateway/client traffic.
+
+When the caller supplies `customer_id`, it must be valid; an explicitly named meter must belong to that customer. Unknown/ambiguous allocations remain pending for manual review. Customer/meter association is **not yet a full ledger allocation to outstanding bills**.
+
+## Database changes
+
+`migrations/versions/c842e29bd1f0_unique_transaction_ids.py` is a new migration. It replaces the original compound uniqueness constraint `(mpesa_transaction_id, status)` with transaction-ID uniqueness regardless of payment status. **Before running**: back up your database; list duplicate IDs; reconcile each conflict with supporting payment-provider evidence; apply migrations to staging; run the database integration suite. The migration aborts rather than deleting duplicate financial records.
+
+```sql
+SELECT mpesa_transaction_id, COUNT(*)
+FROM payments
+WHERE mpesa_transaction_id IS NOT NULL
+GROUP BY mpesa_transaction_id
+HAVING COUNT(*) > 1;
+```
+
+The original baseline migration was present locally but excluded from Git by the old `.gitignore`. The ignore rule is corrected so all migration revisions can be versioned going forward. Do **not** assume the baseline migration matches every already-deployed database; review with the DBA.
+
+## Tests, CI and remaining work
+
+Run `python -m pytest -q tests/unit`. The GitHub Actions workflow executes this suite and syntax-checks the first-party Python files. Tests in `tests/test_*.py` from the original archive are **legacy scripts** that performed DB I/O at import time or imported stale modules. They have been retained for provenance but are excluded from the clean unit suite until reworked as genuine integration tests.
+
+See `docs/architecture.md`, `docs/test-plan.md`, and `SECURITY.md` for known limitations, threats, testing gaps, and deployment checklists. A passing unit suite is **not** a completed deployment test, a security certification, an ownership determination, or evidence of human authorship.

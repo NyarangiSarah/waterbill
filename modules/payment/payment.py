@@ -1,4 +1,7 @@
 from datetime import datetime
+from decimal import Decimal
+from sqlalchemy import or_
+from modules.billing.rules import stored_decimal
 from sqlalchemy.orm import joinedload
 from sqlalchemy.exc import IntegrityError
 from db.create import db
@@ -8,145 +11,147 @@ from db.models import Payment, PaymentStatus, AllocationStatus, Customer, MeterA
 class PaymentService:
 
     @staticmethod
+    def _phone_variants(number):
+        """Accept common Kenyan national/E.164 spellings without logging PII."""
+        digits = "".join(ch for ch in str(number) if ch.isdigit())
+        if len(digits) == 10 and digits.startswith("0"):
+            local = digits
+            intl = "254" + digits[1:]
+        elif len(digits) == 12 and digits.startswith("254"):
+            intl = digits
+            local = "0" + digits[3:]
+        elif len(digits) == 9 and digits[0] in "17":
+            intl = "254" + digits
+            local = "0" + digits
+        else:
+            return [str(number).strip()]
+        return list(dict.fromkeys((local, intl, "+" + intl)))
+
+    @staticmethod
+    def _find_customer_by_phone(number):
+        # Ambiguous duplicate contact numbers must not trigger auto-allocation.
+        matches = (Customer.query.filter(
+            Customer.primary_phone.in_(PaymentService._phone_variants(number))
+        ).limit(2).all())
+        return matches[0] if len(matches) == 1 else None
+
+    @staticmethod
+    def _get_primary_meter_for_customer(customer_id):
+        # Do not silently choose an arbitrary meter when a customer has two.
+        meters = (MeterAccount.query.filter_by(customer_id=customer_id, status="active")
+                  .limit(2).all())
+        return meters[0] if len(meters) == 1 else None
+
+    @staticmethod
+    def _find_meter_for_customer(customer_id, reference):
+        return (MeterAccount.query.filter_by(customer_id=customer_id)
+                .filter(or_(MeterAccount.meter_number == reference,
+                            MeterAccount.meter_serial_number == reference))
+                .first())
+
+    @staticmethod
+    def _find_meter_by_number(reference):
+        return (MeterAccount.query.filter(
+            or_(MeterAccount.meter_number == reference,
+                MeterAccount.meter_serial_number == reference)).first())
+
+    @staticmethod
     def create_payment(data: dict):
+        """Record an already VERIFIED payment notice from a trusted backend.
+
+        Authentication of the upstream payment event must happen before calling
+        this method. Matching a customer or meter is not proof of payment.
+        The transaction ID is idempotent independently of payment status.
         """
-        Create a payment from M-Pesa data.
-        Auto-allocate if phone number matches registered customer.
-        Returns a dict with success status and payment info.
-        """
-        phone_number = data["mpesa_phone_number"]
+        amount = stored_decimal(data.get("amount"), name="amount", strictly_positive=True)
+        transaction_id = str(data.get("mpesa_transaction_id") or "").strip()
+        phone_number = str(data.get("mpesa_phone_number") or "").strip()
         account_reference = data.get("account_reference")
-        mpesa_transaction_id = data["mpesa_transaction_id"]
+        if not transaction_id or len(transaction_id) > 50:
+            raise ValueError("mpesa_transaction_id must contain 1-50 characters")
+        if not phone_number or len(phone_number) > 15:
+            raise ValueError("mpesa_phone_number must contain 1-15 characters")
+        if account_reference is not None and len(str(account_reference)) > 50:
+            raise ValueError("account_reference must contain at most 50 characters")
 
-        # Debug prints
-        print(f"DEBUG: PaymentStatus.COMPLETED = '{PaymentStatus.COMPLETED}'")
-        print(f"DEBUG: AllocationStatus.AUTO_ALLOCATED = '{AllocationStatus.AUTO_ALLOCATED}'")
+        existing = Payment.query.filter_by(mpesa_transaction_id=transaction_id).first()
+        if existing is not None:
+            if existing.amount != amount or existing.mpesa_phone_number != phone_number:
+                return {"success": False, "message": "Conflicting duplicate transaction"}
+            return {"success": True, "message": "Transaction already recorded",
+                    "payment": existing, "duplicate": True}
 
-        # First, check if payment already exists
-        existing_payment = Payment.query.filter_by(
-            mpesa_transaction_id=mpesa_transaction_id,
-            status='completed'
-        ).first()
-        
-        if existing_payment:
-            print(f"DEBUG: Payment {mpesa_transaction_id} already processed")
-            return {
-                "success": True,
-                "message": f"Payment {mpesa_transaction_id} already processed successfully",
-                "payment": existing_payment,
-                "duplicate": True
-            }
-
-        # Check if customer_id provided
-        if data.get("customer_id"):
-            print(f"DEBUG: customer_id provided ({data['customer_id']}), using direct allocation")
-            customer = Customer.query.get(data["customer_id"])
-            meter_account = MeterAccount.query.get(data.get("meter_account_id")) \
-                if data.get("meter_account_id") else PaymentService._get_primary_meter_for_customer(data["customer_id"])
+        supplied_customer_id = data.get("customer_id")
+        supplied_meter_id = data.get("meter_account_id")
+        if supplied_customer_id:
+            customer = Customer.query.get(supplied_customer_id)
+            if customer is None:
+                return {"success": False, "message": "Customer not found"}
         else:
-            # Auto-allocate via phone number
-            print(f"DEBUG: Attempting auto-allocation for phone: {phone_number}")
             customer = PaymentService._find_customer_by_phone(phone_number)
-            meter_account = None
-
-        # Resolve meter account
-        if customer:
-            if data.get("meter_account_id"):
-                meter_account = MeterAccount.query.get(data["meter_account_id"])
-            elif account_reference:
-                meter_account = PaymentService._find_meter_for_customer(customer.id, account_reference)
-            else:
-                meter_account = PaymentService._get_primary_meter_for_customer(customer.id)
+        meter = None
+        if supplied_meter_id:
+            meter = MeterAccount.query.get(supplied_meter_id)
+            if meter is None:
+                return {"success": False, "message": "Meter account not found"}
+            if customer is not None and meter.customer_id != customer.id:
+                return {"success": False, "message": "Meter does not belong to customer"}
+            if customer is None:
+                customer = Customer.query.get(meter.customer_id)
+        elif customer is not None and account_reference:
+            meter = PaymentService._find_meter_for_customer(customer.id, account_reference)
+            if meter is None:
+                return {"success": False, "message": "Meter reference does not match customer"}
+        elif customer is not None:
+            meter = PaymentService._get_primary_meter_for_customer(customer.id)
         elif account_reference:
-            meter_account = PaymentService._find_meter_by_number(account_reference)
-            if meter_account:
-                customer = meter_account.customer
+            meter = PaymentService._find_meter_by_number(account_reference)
+            if meter is not None:
+                customer = Customer.query.get(meter.customer_id)
 
-        # Determine status and allocation
-        if customer and meter_account:
-            status = PaymentStatus.COMPLETED
-            allocation_status = AllocationStatus.AUTO_ALLOCATED.value
-            customer_id = customer.id
-            meter_account_id = meter_account.id
-            allocation_date = datetime.utcnow()
-            allocation_message = f"Auto-allocated to customer {customer.id}, meter {meter_account.id}"
-            print(f"DEBUG: {allocation_message}")
-        elif customer:
-            status = PaymentStatus.COMPLETED
-            allocation_status = AllocationStatus.AUTO_ALLOCATED.value
-            customer_id = customer.id
-            meter_account_id = data.get("meter_account_id")
-            allocation_date = datetime.utcnow()
-            allocation_message = f"Allocated to customer {customer.id}"
-            print(f"DEBUG: {allocation_message}")
-        else:
-            status = PaymentStatus.PENDING.value
-            allocation_status = AllocationStatus.PENDING_MANUAL.value
-            customer_id = None
-            meter_account_id = None
-            allocation_date = None
-            allocation_message = "Payment requires manual allocation"
-            print(f"DEBUG: {allocation_message} - phone: {phone_number}, meter: {account_reference}")
-
-        print(f"DEBUG: Final status value = '{status}' (type: {type(status)})")
-        print(f"DEBUG: Final allocation_status value = '{allocation_status}' (type: {type(allocation_status)})")
-
-        # Create payment
+        # A verified transaction is completed even if it is still unallocated.
+        # Allocation status is independent of gateway settlement status.
+        allocated = customer is not None and meter is not None
+        allocation = (AllocationStatus.AUTO_ALLOCATED if allocated
+                      else AllocationStatus.PENDING_MANUAL)
         payment = Payment(
-            mpesa_transaction_id=mpesa_transaction_id,
+            mpesa_transaction_id=transaction_id,
             mpesa_phone_number=phone_number,
-            amount=data["amount"],
+            amount=amount,
             account_reference=account_reference,
-            customer_id=customer_id,
-            meter_account_id=meter_account_id,
-            bill_id=data.get("bill_id"),
-            status=status,
-            allocation_status=allocation_status,
-            allocation_date=allocation_date,
+            customer_id=customer.id if customer else None,
+            meter_account_id=meter.id if meter else None,
+            status=PaymentStatus.COMPLETED,
+            allocation_status=allocation,
+            allocation_date=datetime.utcnow() if allocated else None,
             payment_date=datetime.utcnow(),
         )
-
         try:
             db.session.add(payment)
             db.session.commit()
-            
-            success_message = f"Payment {mpesa_transaction_id} processed successfully. {allocation_message}"
-            print(f"DEBUG: {success_message}")
-            
-            return {
-                "success": True,
-                "message": success_message,
-                "payment": payment,
-                "duplicate": False,
-                "allocation_details": {
-                    "customer_id": customer_id,
-                    "meter_account_id": meter_account_id,
-                    "allocation_status": allocation_status,
-                    "auto_allocated": allocation_status == AllocationStatus.AUTO_ALLOCATED.value
-                }
-            }
-            
-        except IntegrityError as e:
+        except IntegrityError:
             db.session.rollback()
-            
-            if "uq_mpesa_txn_status" in str(e):
-                # Payment was created by another process, fetch it
-                print(f"DEBUG: Duplicate detected during insert for {mpesa_transaction_id}")
-                existing_payment = Payment.query.filter_by(
-                    mpesa_transaction_id=mpesa_transaction_id,
-                    status='completed'
-                ).first()
-                
-                return {
-                    "success": True,
-                    "message": f"Payment {mpesa_transaction_id} was already processed by another request",
-                    "payment": existing_payment,
-                    "duplicate": True
-                }
-            
-            # Re-raise if it's a different integrity error
-            print(f"DEBUG: Unexpected database error: {e}")
-            raise
+            # Database uniqueness constraint handles concurrent duplicate calls.
+            existing = Payment.query.filter_by(mpesa_transaction_id=transaction_id).first()
+            if existing is None:
+                raise
+            if existing.amount != amount or existing.mpesa_phone_number != phone_number:
+                return {"success": False, "message": "Conflicting duplicate transaction"}
+            return {"success": True, "message": "Transaction already recorded",
+                    "payment": existing, "duplicate": True}
+
+        return {
+            "success": True,
+            "message": "Verified transaction recorded",
+            "payment": payment,
+            "duplicate": False,
+            "allocation_details": {
+                "customer_id": payment.customer_id,
+                "meter_account_id": payment.meter_account_id,
+                "allocation_status": allocation.value,
+                "auto_allocated": allocated,
+            },
+        }
 
     @staticmethod
     def allocate_payment(payment_id, customer_id=None, meter_account_id=None):
@@ -161,6 +166,16 @@ class PaymentService:
                 "message": f"Payment {payment_id} not found",
                 "payment": None
             }
+
+        if payment.status != PaymentStatus.COMPLETED:
+            return {"success": False, "message": "Only completed payments can be allocated",
+                    "payment": None}
+        if payment.allocation_status != AllocationStatus.PENDING_MANUAL:
+            return {"success": False, "message": "Payment has already been allocated",
+                    "payment": None}
+        if not customer_id:
+            return {"success": False, "message": "customer_id is required",
+                    "payment": None}
 
         # Verify customer and meter exist
         if customer_id:
@@ -189,7 +204,7 @@ class PaymentService:
         # Update payment using enum values
         payment.customer_id = customer_id
         payment.meter_account_id = meter_account_id
-        payment.allocation_status = AllocationStatus.MANUALLY_ALLOCATED.value
+        payment.allocation_status = AllocationStatus.MANUALLY_ALLOCATED
         payment.status = PaymentStatus.COMPLETED
         payment.allocation_date = datetime.utcnow()
         payment.updated_at = datetime.utcnow()
@@ -197,7 +212,6 @@ class PaymentService:
         try:
             db.session.commit()
             success_message = f"Payment {payment_id} manually allocated to customer {customer_id}"
-            print(f"DEBUG: {success_message}")
             
             return {
                 "success": True,
@@ -213,7 +227,7 @@ class PaymentService:
             db.session.rollback()
             return {
                 "success": False,
-                "message": f"Failed to allocate payment: {str(e)}",
+                "message": "Failed to allocate payment",
                 "payment": None
             }
 
@@ -229,7 +243,8 @@ class PaymentService:
             }
 
         old_status = payment.status
-        payment.status = new_status.value if hasattr(new_status, 'value') else new_status
+        payment.status = (new_status if isinstance(new_status, PaymentStatus)
+                          else PaymentStatus(new_status))
         payment.updated_at = datetime.utcnow()
         
         try:
@@ -243,7 +258,7 @@ class PaymentService:
             db.session.rollback()
             return {
                 "success": False,
-                "message": f"Failed to update payment status: {str(e)}",
+                "message": "Failed to update payment status",
                 "payment": None
             }
 
@@ -270,12 +285,12 @@ class PaymentService:
                 # Convert string to enum value
                 try:
                     status_enum = PaymentStatus(status.lower())
-                    query = query.filter(Payment.status == status_enum.value)
+                    query = query.filter(Payment.status == status_enum)
                 except ValueError:
                     # If invalid status string, just use it as is
-                    query = query.filter(Payment.status == status.lower())
+                    raise ValueError('Invalid payment status')
             elif hasattr(status, 'value'):
-                query = query.filter(Payment.status == status.value)
+                query = query.filter(Payment.status == status)
             else:
                 query = query.filter(Payment.status == status)
                 
@@ -289,20 +304,25 @@ class PaymentService:
         """Generate payments report by date range"""
         payments = PaymentService.list_payments(start_date=start_date, end_date=end_date)
         
-        # Calculate totals - compare with string values since that's what's in the database
-        total_amount = sum([float(p.amount) for p in payments])
-        completed_payments = [p for p in payments if p.status == 'completed']
-        pending_payments = [p for p in payments if p.status == 'pending']
+        # Accumulate in decimal, not binary floats (0.1 + 0.2 must round to 0.30).
+        total_amount = sum((Decimal(str(p.amount)) for p in payments), Decimal("0.00"))
+        completed_payments = [p for p in payments if p.status == PaymentStatus.COMPLETED]
+        pending_payments = [p for p in payments if p.status == PaymentStatus.PENDING]
+        unallocated = [p for p in payments if p.allocation_status == AllocationStatus.PENDING_MANUAL]
         
         return {
             "payments": [p.schema.dump(p) for p in payments],
             "summary": {
-                "total_amount": total_amount,
+                "total_amount": float(total_amount),
                 "total_count": len(payments),
                 "completed_count": len(completed_payments),
                 "pending_count": len(pending_payments),
-                "completed_amount": sum([float(p.amount) for p in completed_payments]),
-                "pending_amount": sum([float(p.amount) for p in pending_payments])
+                "pending_allocation_count": len(unallocated),
+                "completed_amount": float(sum((Decimal(str(p.amount)) for p in completed_payments), Decimal("0.00"))),
+                "pending_amount": float(sum((Decimal(str(p.amount)) for p in pending_payments), Decimal("0.00"))),
+                "pending_allocation_amount": float(sum(
+                    (Decimal(str(p.amount)) for p in unallocated), Decimal("0.00")
+                )),
             },
             "period": {
                 "start_date": start_date.isoformat(),
@@ -312,27 +332,9 @@ class PaymentService:
 
     @staticmethod
     def delete_payment(payment_id):
-        """Delete a payment (use with caution)"""
-        payment = Payment.query.get(payment_id)
-        if not payment:
-            return {
-                "success": False,
-                "message": f"Payment {payment_id} not found"
-            }
-        
-        try:
-            db.session.delete(payment)
-            db.session.commit()
-            return {
-                "success": True,
-                "message": f"Payment {payment_id} deleted successfully"
-            }
-        except Exception as e:
-            db.session.rollback()
-            return {
-                "success": False,
-                "message": f"Failed to delete payment: {str(e)}"
-            }
+        """Payment deletion is intentionally disabled to preserve audit history."""
+        return {"success": False,
+                "message": "Payment deletion is disabled; use a documented reversal"}
 
     # Legacy method for backward compatibility
     @staticmethod

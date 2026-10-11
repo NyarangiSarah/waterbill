@@ -75,8 +75,7 @@ class Payment(BaseModel, db.Model):
         
         # Constraints
         CheckConstraint('amount > 0', name='check_payment_amount_positive'),
-        UniqueConstraint('mpesa_transaction_id', 'status', 
-                         name='uq_mpesa_txn_status')
+        UniqueConstraint('mpesa_transaction_id', name='uq_mpesa_transaction_id')
     )
 
     def __init__(self, *args, **kwargs):
@@ -84,7 +83,7 @@ class Payment(BaseModel, db.Model):
         Initialize Payment class
         """
         if not kwargs.get("payment_reference"):
-            kwargs["payment_reference"] = f"PAY-{uuid.uuid4().hex[:8].upper()}"
+            kwargs["payment_reference"] = f"PAY-{uuid.uuid4().hex[:16].upper()}"
         super().__init__(*args, **kwargs)
 
 

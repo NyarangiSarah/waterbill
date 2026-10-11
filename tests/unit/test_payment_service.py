@@ -1,0 +1,206 @@
+"""Isolated payment workflow tests against the real service implementation.
+
+The fake persistence layer models ID lookup, commits and transaction reuse;
+PostgreSQL uniqueness/concurrency still require end-to-end verification.
+"""
+from decimal import Decimal
+from enum import Enum
+import importlib.util
+from pathlib import Path
+import sys
+from types import ModuleType, SimpleNamespace
+from uuid import uuid4
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def payment_environment(monkeypatch):
+    rows = []
+    customers = {"C001": SimpleNamespace(id="C001")}
+    meters = {"M001": SimpleNamespace(id="M001", customer_id="C001")}
+    counters = {"commits": 0, "rollbacks": 0}
+
+    class PaymentStatus(Enum):
+        PENDING = "pending"
+        COMPLETED = "completed"
+        FAILED = "failed"
+        REVERSED = "reversed"
+        CANCELLED = "cancelled"
+
+    class AllocationStatus(Enum):
+        AUTO_ALLOCATED = "auto_allocated"
+        PENDING_MANUAL = "pending_manual"
+        MANUALLY_ALLOCATED = "manually_allocated"
+
+    class Payment:
+        def __init__(self, **attrs):
+            self.id = str(uuid4())
+            vars(self).update(attrs)
+
+    class Query:
+        def __init__(self, filters=None):
+            self.filters = filters or {}
+
+        def filter_by(self, **kwargs):
+            return Query({**self.filters, **kwargs})
+
+        def first(self):
+            return next((p for p in rows if all(getattr(p, k, None) == v
+                         for k, v in self.filters.items())), None)
+
+        def get(self, id):
+            return next((p for p in rows if p.id == id), None)
+
+    Payment.query = Query()
+
+    class Column:
+        def in_(self, values):
+            return values
+
+    class Customer:
+        primary_phone = Column()
+        query = SimpleNamespace(get=lambda id: customers.get(id))
+
+    class MeterAccount:
+        query = SimpleNamespace(get=lambda id: meters.get(id))
+
+    class Session:
+        def add(self, payment):
+            rows.append(payment)
+
+        def commit(self):
+            counters["commits"] += 1
+
+        def rollback(self):
+            counters["rollbacks"] += 1
+
+    fake_db = ModuleType("db.create")
+    fake_db.db = SimpleNamespace(session=Session())
+    monkeypatch.setitem(sys.modules, "db.create", fake_db)
+    fake_models = ModuleType("db.models")
+    fake_models.__path__ = []
+    for key, val in {
+        "Payment": Payment, "PaymentStatus": PaymentStatus,
+        "AllocationStatus": AllocationStatus,
+        "Customer": Customer, "MeterAccount": MeterAccount,
+    }.items():
+        setattr(fake_models, key, val)
+    monkeypatch.setitem(sys.modules, "db.models", fake_models)
+
+    spec = importlib.util.spec_from_file_location(
+        "_payment_service_in_isolation", ROOT / "modules/payment/payment.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return SimpleNamespace(
+        service=module.PaymentService, rows=rows, customers=customers, meters=meters,
+        session=counters, PaymentStatus=PaymentStatus, AllocationStatus=AllocationStatus,
+    )
+
+
+def sample_payment(**overrides):
+    data = dict(
+        amount="12.25", mpesa_transaction_id="TX-100",
+        mpesa_phone_number="254701111111", customer_id="C001",
+        meter_account_id="M001",
+    )
+    data.update(overrides)
+    return data
+
+
+def test_authenticated_source_data_records_verified_payment(payment_environment):
+    e = payment_environment
+    result = e.service.create_payment(sample_payment())
+    assert result["success"] and not result["duplicate"]
+    assert result["allocation_details"]["auto_allocated"]
+    assert result["payment"].status == e.PaymentStatus.COMPLETED
+    assert result["payment"].allocation_status == e.AllocationStatus.AUTO_ALLOCATED
+    assert result["payment"].amount == Decimal("12.25")
+    assert len(e.rows) == 1 and e.session["commits"] == 1
+
+
+def test_replayed_transaction_does_not_create_or_commit_twice(payment_environment):
+    e = payment_environment
+    e.service.create_payment(sample_payment())
+    replay = e.service.create_payment(sample_payment())
+    assert replay["success"] and replay["duplicate"]
+    assert len(e.rows) == 1 and e.session["commits"] == 1
+
+
+@pytest.mark.parametrize("change", [
+    {"amount": "999"}, {"mpesa_phone_number": "254711111111"},
+])
+def test_conflicting_transaction_replay_rejected(payment_environment, change):
+    e = payment_environment
+    e.service.create_payment(sample_payment())
+    altered = e.service.create_payment(sample_payment(**change))
+    assert altered["success"] is False
+    assert "Conflicting duplicate" in altered["message"]
+    assert len(e.rows) == 1
+
+
+@pytest.mark.parametrize("change", [
+    {"amount": "-1"}, {"amount": "0"},
+    {"amount": "0.004"}, {"amount": "NaN"},
+    {"mpesa_transaction_id": ""}, {"mpesa_transaction_id": "A" * 51},
+    {"mpesa_phone_number": ""},
+])
+def test_invalid_gateway_event_rejected_before_database_write(payment_environment, change):
+    e = payment_environment
+    with pytest.raises(ValueError):
+        e.service.create_payment(sample_payment(**change))
+    assert e.rows == [] and e.session["commits"] == 0
+
+
+def test_meter_customer_mismatch_rejected(payment_environment):
+    e = payment_environment
+    e.meters["M001"].customer_id = "OTHER"
+    result = e.service.create_payment(sample_payment())
+    assert not result["success"]
+    assert len(e.rows) == 0
+
+
+def test_unknown_customer_not_silently_allocated(payment_environment):
+    e = payment_environment
+    result = e.service.create_payment(sample_payment(customer_id="missing"))
+    assert not result["success"] and "Customer not found" in result["message"]
+    assert e.session["commits"] == 0
+
+
+def test_unmatched_verified_payment_stays_pending_manual_allocation(payment_environment, monkeypatch):
+    e = payment_environment
+    monkeypatch.setattr(e.service, "_find_customer_by_phone", staticmethod(lambda number: None))
+    data = sample_payment()
+    data.pop("customer_id")
+    data.pop("meter_account_id")
+    result = e.service.create_payment(data)
+    assert result["success"]
+    assert result["payment"].status == e.PaymentStatus.COMPLETED
+    assert result["payment"].allocation_status == e.AllocationStatus.PENDING_MANUAL
+    assert result["payment"].customer_id is None
+
+
+def test_cannot_manually_allocate_already_allocated_payment(payment_environment):
+    e = payment_environment
+    payment = e.service.create_payment(sample_payment())["payment"]
+    result = e.service.allocate_payment(payment.id, "C001", "M001")
+    assert not result["success"] and "already been allocated" in result["message"]
+
+
+def test_cannot_manually_allocate_reversed_payment(payment_environment):
+    e = payment_environment
+    payment = e.service.create_payment(sample_payment())["payment"]
+    payment.status = e.PaymentStatus.REVERSED
+    payment.allocation_status = e.AllocationStatus.PENDING_MANUAL
+    result = e.service.allocate_payment(payment.id, "C001", "M001")
+    assert not result["success"] and "Only completed" in result["message"]
+
+
+def test_payments_cannot_be_destroyed(payment_environment):
+    e = payment_environment
+    payment = e.service.create_payment(sample_payment())["payment"]
+    result = e.service.delete_payment(payment.id)
+    assert not result["success"] and len(e.rows) == 1

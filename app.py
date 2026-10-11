@@ -7,7 +7,7 @@ from views.api2.vending_point import mobile_vending_bp
 from views.api2.meter_reading import mobile_meter_reading_bp
 from views.api2.payment import mobile_payment_bp
 
-from flask import Flask, session, g
+from flask import Flask, session, g, request, jsonify
 from flask_login import current_user
 from flask_cors import CORS
 from flask_migrate import Migrate
@@ -16,6 +16,7 @@ from db.create import db, create_super_user
 from config import config
 from flask_login import LoginManager
 from modules.utils.mailer import mail
+from modules.utils.service_auth import valid_service_bearer
 from modules.admin.users import Users
 from modules.flask_filters import load_flask_filters
 from datetime import timedelta
@@ -26,7 +27,6 @@ from db.models import *
 
 #jwt = JWTManager()
 migrate = Migrate(compare_type=True)
-proj_env = os.environ.get('PROJECT_ENV')
 
 
 
@@ -60,19 +60,24 @@ def initialize_login_manager(flask_app: Flask) -> None:
 
 
 def load_config(flask_app: Flask) -> None:
-    """
-    Load the configurations for the application.
-
-    Args:
-        flask_app (Flask): The flask application object.
-
-    Returns:
-        None
-    """
-    if proj_env and proj_env == 'production':
+    """Load config and reject a production deployment without essential secrets."""
+    deployment = os.getenv("PROJECT_ENV", "development").lower()
+    if deployment == "production":
+        missing = [key for key in ("SECRET_KEY", "DB_URL", "MOBILE_API_TOKEN")
+                   if not os.getenv(key)]
+        if missing:
+            raise RuntimeError("Missing production settings: " + ", ".join(missing))
+        if any(os.environ[key].startswith(("REPLACE_", "CHANGE_ME"))
+               for key in ("SECRET_KEY", "MOBILE_API_TOKEN")):
+            raise RuntimeError("Replace all example production secrets")
+        if len(os.environ["SECRET_KEY"]) < 32 or len(os.environ["MOBILE_API_TOKEN"]) < 32:
+            raise RuntimeError("Production secrets must contain at least 32 characters")
+        if os.environ["DB_URL"].startswith("sqlite:"):
+            raise RuntimeError("A production PostgreSQL DB_URL is required")
         flask_app.config.from_object(config.ProductionConfig)
     else:
         flask_app.config.from_object(config.DevelopmentConfig)
+
 
 
 def create_app():
@@ -98,6 +103,23 @@ def create_app():
         g.user = current_user
 
     load_config(flask_app)
+
+    @flask_app.before_request
+    def protect_mobile_api():
+        # These legacy endpoints expose billing, payments, and personal data.
+        # Reject anonymous calls; a shared token is suitable ONLY for trusted
+        # server-side clients, not installed consumer mobile applications.
+        if request.blueprint not in {
+            "mobile_customer_bp", "mobile_vending_bp",
+            "mobile_meter_reading_bp", "mobile_payment_bp",
+        }:
+            return None
+        configured = flask_app.config.get("MOBILE_API_TOKEN")
+        if not configured or len(configured) < 32:
+            return jsonify({"error": "Mobile API authentication is not configured"}), 503
+        if not valid_service_bearer(request.headers.get("Authorization"), configured):
+            return jsonify({"error": "Authentication required"}), 401
+        return None
     # Initialize flask_sqlalchemy and migration objects
     db.init_app(flask_app)
     migrate.init_app(flask_app, db)

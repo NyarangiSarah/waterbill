@@ -23,7 +23,6 @@ def create_meter_reading():
     """
     try:
         data = request.get_json()
-        print(f"DEBUG: Received meter reading data: {data}")
 
         if not data:
             return jsonify({"error": "Invalid JSON data"}), 400
@@ -64,8 +63,7 @@ def create_meter_reading():
     except ValueError as ve:
         return jsonify({"error": str(ve)}), 400
     except Exception as e:
-        print(f"DEBUG: Error creating meter reading: {str(e)}")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Unexpected server error"}), 500
 
 
 @mobile_meter_reading_bp.route('/api/mobile/meter-readings', methods=['GET'])
@@ -95,9 +93,10 @@ def get_meter_readings():
 
         return jsonify(readings_list), 200
 
-    except Exception as e:
-        print(f"DEBUG: Error getting meter readings: {str(e)}")
-        return jsonify({"error": str(e)}), 500
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        return jsonify({"error": "Unexpected server error"}), 500
 
 
 @mobile_meter_reading_bp.route('/api/mobile/meter-readings/<string:reading_id>/bill', methods=['GET'])
@@ -117,8 +116,7 @@ def get_bill_by_reading(reading_id):
     except ValueError as ve:
         return jsonify({"error": str(ve)}), 404
     except Exception as e:
-        print(f"DEBUG: Error getting bill details: {str(e)}")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Unexpected server error"}), 500
 
 
 @mobile_meter_reading_bp.route('/api/mobile/customers/<string:customer_id>/meter-accounts', methods=['GET'])
@@ -136,11 +134,10 @@ def get_customer_meter_accounts(customer_id):
     except ValueError as ve:
         return jsonify({"error": str(ve)}), 404
     except Exception as e:
-        print(f"DEBUG: Error getting customer meter accounts: {str(e)}")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Unexpected server error"}), 500
 
 
-@mobile_meter_reading_bp.route('/api/mobile/meter-accounts/<int:meter_account_id>/initial-reading', methods=['POST'])
+@mobile_meter_reading_bp.route('/api/mobile/meter-accounts/<string:meter_account_id>/initial-reading', methods=['POST'])
 def set_initial_meter_reading(meter_account_id):
     """
     Set initial reading for a new meter account
@@ -175,5 +172,4 @@ def set_initial_meter_reading(meter_account_id):
             }), 400
 
     except Exception as e:
-        print(f"DEBUG: Error setting initial meter reading: {str(e)}")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Unexpected server error"}), 500

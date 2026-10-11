@@ -22,7 +22,6 @@ def create_payment():
     """
     try:
         data = request.get_json()
-        print(f"DEBUG: Received payment data: {data}")
 
         if not data:
             return jsonify({"success": False, "error": "Invalid JSON data"}), 400
@@ -37,10 +36,9 @@ def create_payment():
                 "error": f"Missing required fields: {', '.join(missing)}"
             }), 400
 
-        # DON'T manually set status - let the service handle it based on business logic
-        # Remove any status fields from the data to prevent conflicts
-        data.pop('status', None)
-        data.pop('allocation_status', None)
+        # Never permit a client to assert gateway settlement status.
+        if "status" in data or "allocation_status" in data:
+            return jsonify({"success": False, "error": "Status fields are read-only"}), 400
         
         # Create payment using your updated service
         result = PaymentService.create_payment(data)
@@ -61,12 +59,10 @@ def create_payment():
                 "error": result["message"]
             }), 400
 
-    except Exception as e:
-        print(f"DEBUG: Error creating payment: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": f"Payment processing failed: {str(e)}"
-        }), 500
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except Exception:
+        return jsonify({"success": False, "error": "Payment processing failed"}), 500
 
 
 @mobile_payment_bp.route("/api/mobile/payments", methods=["GET"])
@@ -76,7 +72,7 @@ def get_payments():
     """
     try:
         # Get query parameters for filtering
-        customer_id = request.args.get('customer_id', type=int)
+        customer_id = request.args.get('customer_id')
         status = request.args.get('status')
         start_date = request.args.get('start_date')
         end_date = request.args.get('end_date')
@@ -101,15 +97,13 @@ def get_payments():
             "count": len(payments)
         }), 200
 
-    except Exception as e:
-        print(f"DEBUG: Error listing payments: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except Exception:
+        return jsonify({"success": False, "error": "Unexpected server error"}), 500
 
 
-@mobile_payment_bp.route("/api/mobile/payments/<int:payment_id>", methods=["GET"])
+@mobile_payment_bp.route("/api/mobile/payments/<string:payment_id>", methods=["GET"])
 def get_payment(payment_id):
     """
     Get single payment details
@@ -128,15 +122,13 @@ def get_payment(payment_id):
             "payment": payment.schema.dump(payment)
         }), 200
 
-    except Exception as e:
-        print(f"DEBUG: Error getting payment details: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except Exception:
+        return jsonify({"success": False, "error": "Unexpected server error"}), 500
 
 
-@mobile_payment_bp.route("/api/mobile/payments/<int:payment_id>/allocate", methods=["POST"])
+@mobile_payment_bp.route("/api/mobile/payments/<string:payment_id>/allocate", methods=["POST"])
 def allocate_payment(payment_id):
     """
     Manually allocate a payment to a customer/meter
@@ -176,12 +168,10 @@ def allocate_payment(payment_id):
                 "error": result["message"]
             }), 404 if "not found" in result["message"].lower() else 400
         
-    except Exception as e:
-        print(f"DEBUG: Error allocating payment: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except Exception:
+        return jsonify({"success": False, "error": "Unexpected server error"}), 500
 
 
 @mobile_payment_bp.route("/api/mobile/payments/pending", methods=["GET"])
@@ -191,10 +181,11 @@ def get_pending_payments():
     This is for the admin/owner to see payments that couldn't be auto-allocated
     """
     try:
-        from db.models import PaymentStatus, AllocationStatus
-        
-        payments = PaymentService.list_payments(status=PaymentStatus.PENDING)
-        pending_manual = [p for p in payments if p.allocation_status == AllocationStatus.PENDING_MANUAL.value]
+        from db.models import AllocationStatus
+
+        payments = PaymentService.list_payments()
+        pending_manual = [p for p in payments
+                          if p.allocation_status == AllocationStatus.PENDING_MANUAL]
         
         return jsonify({
             "success": True,
@@ -203,12 +194,10 @@ def get_pending_payments():
             "count": len(pending_manual)
         }), 200
         
-    except Exception as e:
-        print(f"DEBUG: Error getting pending payments: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except Exception:
+        return jsonify({"success": False, "error": "Unexpected server error"}), 500
 
 
 @mobile_payment_bp.route("/api/mobile/payments/report", methods=["GET"])
@@ -238,15 +227,13 @@ def payments_report():
             **report
         }), 200
         
-    except Exception as e:
-        print(f"DEBUG: Error generating payments report: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except Exception:
+        return jsonify({"success": False, "error": "Unexpected server error"}), 500
 
 
-@mobile_payment_bp.route("/api/mobile/payments/<int:payment_id>/status", methods=["PUT"])
+@mobile_payment_bp.route("/api/mobile/payments/<string:payment_id>/status", methods=["PUT"])
 def update_payment_status(payment_id):
     """
     Update payment status
@@ -268,7 +255,7 @@ def update_payment_status(payment_id):
         
         # Convert string to enum
         try:
-            new_status = PaymentStatus(data['status'].upper())
+            new_status = PaymentStatus(data['status'].lower())
         except ValueError:
             return jsonify({
                 "success": False,
@@ -289,36 +276,14 @@ def update_payment_status(payment_id):
                 "error": result["message"]
             }), 404 if "not found" in result["message"].lower() else 400
         
-    except Exception as e:
-        print(f"DEBUG: Error updating payment status: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except Exception:
+        return jsonify({"success": False, "error": "Unexpected server error"}), 500
 
 
-@mobile_payment_bp.route("/api/mobile/payments/<int:payment_id>", methods=["DELETE"])
+@mobile_payment_bp.route("/api/mobile/payments/<string:payment_id>", methods=["DELETE"])
 def delete_payment(payment_id):
-    """
-    Delete a payment (use with caution)
-    """
-    try:
-        result = PaymentService.delete_payment(payment_id)
-        
-        if result["success"]:
-            return jsonify({
-                "success": True,
-                "message": result["message"]
-            }), 200
-        else:
-            return jsonify({
-                "success": False,
-                "error": result["message"]
-            }), 404
-        
-    except Exception as e:
-        print(f"DEBUG: Error deleting payment: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
+    """Disallow destructive deletion of financial transactions."""
+    return jsonify({"success": False, "error":
+                    "Payment deletion is disabled; use a documented reversal"}), 405

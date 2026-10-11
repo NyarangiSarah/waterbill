@@ -1,0 +1,37 @@
+# Security and ownership review — WaterBill
+
+**Status: Security-sensitive work in progress, not approved for public deployment.**
+
+## Immediate actions for repository owner
+
+1. **Rotate the database password.** The original `config/config.py` contained a hard-coded PostgreSQL URI with an embedded password. Removing it from the current file does **not** remove that secret from the original Git history or past public clones. Assume compromise if the history was published. Use a new database user with least-privilege access and revoke the old password.
+2. **Review the original ignored `config/.env`.** A runtime `.env` existed in the submitted ZIP. It was not included in this repair distribution. Rotate any active API, mail, database, M-Pesa or Flask secrets it contained; do not copy it to GitHub or issue attachments.
+3. **Do not rely on the temporary shared mobile API token for mobile users.** An untrusted mobile app would expose it. Implement individually authenticated users, roles, tenant/branch data scoping, rate limits and write audit trails before publishing the endpoints.
+4. **Verify M-Pesa payment confirmations out of band.** Only a trusted gateway connector should invoke payment creation, after the provider transaction and merchant/paybill have been validated. The current code does not prove the payment was received.
+5. **Do not treat an attached customer/meter as applied funds.** Full allocation to `PaymentAllocation` and `Bill.amount_paid/outstanding_due`, with atomic reversals, is not implemented or verified in this repair.
+6. **Review authorization on the administrative web routes.** Session authentication may not imply permission to change another customer's records. Test branch and tenant scoping, CSRF protections, and privilege escalation.
+7. **Review dependencies and external assets.** The supplied legacy requirements contained conflicting version generations; the new direct dependency baseline is not a fully resolved lock file. Audit package advisories before production. Review third-party icon, font, image, and template licenses before offering source-code licensing.
+
+## Secrets and historical commits
+
+The repository's existing history has **not** been rebased, synthesized, rewritten or scrubbed. A legitimate security incident response may require coordinating credential rotation and publication controls. Before any further distribution, use a trusted secrets scanner (for example, Gitleaks) against the **entire** original Git history, plus runtime logs and deployment files. Do not publish unredacted scan output; it may reproduce the secret.
+
+The repair package contains source files but **does not include `.git`, credential files, local virtual environments, or caches**. Apply the companion patch against the authentic original repo and independently review the changes before committing them with accurate authorship and date metadata. The old six commits are not 30 commits and nothing here changes that fact.
+
+## Security behaviors introduced here
+
+- Production configuration refuses to start without `SECRET_KEY`, `DB_URL`, and `MOBILE_API_TOKEN` and rejects example placeholder tokens.
+- Sensitive legacy API routes fail closed when the shared server token is absent; comparisons are constant time.
+- Financial payment deletion returns HTTP 405 to preserve accounting evidence.
+- Payment replay is idempotent by the provider transaction ID after the new database migration, and conflicting replays are rejected.
+- Decimal parsing rejects NaN, infinity, negative inputs and storage-range overflow.
+
+## Unverified attack surfaces
+
+- Payment-provider callback signature/source verification and reconciliation against actual settled bank/M-Pesa statements.
+- Endpoint rate limiting, CSRF on cookie-authenticated forms, token revocation, token rotation, API role scopes, account access isolation.
+- File uploads, document rendering, Jinja escaping, stored cross-site scripting, command injection, shell cron jobs and request logging.
+- Concurrent DB isolation (PostgreSQL `SELECT FOR UPDATE`), schema migration behavior, deployment credentials, backups and recovery.
+- Compromised third-party packages or repository history containing older credentials.
+
+**Never declare this application safe for real payments solely because the unit tests pass.**

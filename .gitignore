@@ -168,11 +168,11 @@ cython_debug/
 
 # ignore the following folders
 static/uploads/
-migrations/
+# Migration revisions are source code and must be committed.
 
 # Ignore node modules and lock file
 node_modules/
-*lock.json
+# Keep package lockfiles: they are reproducibility/provenance evidence.
 
 # Data migration sensitive files
 # data_migrations/data_migration_scripts/migration_config.py

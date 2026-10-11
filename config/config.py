@@ -1,82 +1,63 @@
+"""Environment-based Flask configuration.
+
+Never ship application secrets, passwords, or production database URIs in source.
+Use .env locally (ignored by git); inject secrets from a secure secret store in
+production. Deployment validation is performed by app.load_config.
 """
-Contains all the configurations for flask app
-"""
-import secrets
-# from os import environ
 import os
-from os import getenv
+import secrets
+
 from dotenv import load_dotenv
 
-
-load_dotenv()
-
-JWT_SECRET_KEY = getenv('JWT_SECRET_KEY', None) or secrets.token_urlsafe(32)
+load_dotenv(override=False)
 
 
-secret_key = getenv('SECRET_KEY', None) or secrets.token_urlsafe(16)
-db_url = getenv('DB_URL', None) or getenv('DATABASE_URL', None)
+def _flag(name: str, default: bool = False) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in {"true", "1", "yes", "on"}
 
 
-class Config(object):
-    """
-    Contains base configurations that will be used by the flask app
-    """
-    DEBUG = False
+class Config:
     TESTING = False
-    UPLOAD_FOLDER = './static/uploads/'
-    SECRET_KEY = secret_key
+    DEBUG = False
+    SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_urlsafe(32)
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY") or SECRET_KEY
+    SQLALCHEMY_DATABASE_URI = (
+        os.getenv("DB_URL") or os.getenv("DATABASE_URL") or "sqlite:///waterbill-dev.db"
+    )
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    UPLOAD_FOLDER = "./static/uploads/"
 
-    # production 2 with encoded password
-    __db_url = db_url or 'postgresql://bcakenya_admin:2eem,s&aVR2C@localhost:5432/bcakenya_db'
-    SQLALCHEMY_DATABASE_URI = __db_url
+    MAIL_SERVER = os.getenv("MAIL_SERVER")
+    MAIL_PORT = int(os.getenv("MAIL_PORT", "465"))
+    MAIL_USERNAME = os.getenv("MAIL_USERNAME")
+    MAIL_PASSWORD = os.getenv("MAIL_PASSWORD")
+    MAIL_DEFAULT_SENDER = os.getenv("MAIL_DEFAULT_SENDER", "no-reply@example.invalid")
+    MAIL_USE_TLS = _flag("MAIL_USE_TLS")
+    MAIL_USE_SSL = _flag("MAIL_USE_SSL", True)
 
-    # Mailer settings
-    MAIL_SERVER = getenv('MAIL_SERVER')
-    MAIL_PORT = int(getenv('MAIL_PORT'))
-    MAIL_USERNAME = getenv('MAIL_USERNAME')
-    MAIL_PASSWORD = getenv('MAIL_PASSWORD')
-    MAIL_DEFAULT_SENDER = ('COMPANY NAME', 'info@bcakenya.net')
-    MAIL_USE_TLS = False
-    MAIL_USE_SSL = True  # This is important for port 465
-
-    # Cache
-    CACHE_TYPE = "SimpleCache",  # Flask-Caching related configs
+    CACHE_TYPE = "SimpleCache"
     CACHE_DEFAULT_TIMEOUT = 300
 
-    # Africa's Talking Configuration
-    AT_USERNAME = getenv('AT_USERNAME')
-    AT_API_KEY = getenv('AT_API_KEY')
-    AT_ENVIRONMENT = getenv('AT_ENVIRONMENT', 'production')
-    USSD_CODE = getenv('USSD_CODE', '*483*45#')
+    AT_USERNAME = os.getenv("AT_USERNAME")
+    AT_API_KEY = os.getenv("AT_API_KEY")
+    AT_ENVIRONMENT = os.getenv("AT_ENVIRONMENT", "sandbox")
+    USSD_CODE = os.getenv("USSD_CODE")
+
+    # A temporary protection mechanism for legacy server-to-server /api/mobile
+    # endpoints. Never bundle or hardcode this in a public client application.
+    MOBILE_API_TOKEN = os.getenv("MOBILE_API_TOKEN")
 
 
 class ProductionConfig(Config):
-    """
-    Contains configuration settings that will be used in
-    production environment
-    """
-    # __db_url = db_url or 'postgresql://silicake_root:eUkTtxLc?;Ou@localhost:5432/db_name'
-    # __db_url = db_url or 'postgresql://silicake_root:eUkTtxLc?;Ou@localhost:5432/db_name'
-    # SQLALCHEMY_DATABASE_URI = __db_url
     DEBUG = False
+    AT_ENVIRONMENT = os.getenv("AT_ENVIRONMENT", "production")
 
 
 class DevelopmentConfig(Config):
-    """
-    Contains configuration settings that will be used
-    in development environment
-    """
-    SECRET_KEY = 'development'
-    # __db_url = db_url or 'postgresql://postgres:root@localhost:5432/db_name'
-    # SQLALCHEMY_DATABASE_URI = __db_url
-    DEBUG = True
-    # For development, you can override AT settings
-    AT_ENVIRONMENT = 'sandbox'
+    DEBUG = _flag("FLASK_DEBUG")
 
 
 class TestingConfig(Config):
-    """
-    Contains configuration setting that will be used in the
-    testing environment
-    """
     TESTING = True
+    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    MAIL_SUPPRESS_SEND = True
