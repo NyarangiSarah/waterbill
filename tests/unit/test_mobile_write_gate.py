@@ -19,7 +19,7 @@ def test_production_never_allows_shared_token_mobile_write(blueprint, method, op
 
 @pytest.mark.parametrize("method", ("GET", "HEAD", "OPTIONS"))
 @pytest.mark.parametrize("blueprint", MANAGED)
-def test_read_only_methods_remain_available_behind_bearer_token(blueprint, method):
+def test_write_gate_delegates_read_only_methods_to_separate_stage8_read_gate(blueprint, method):
     assert mobile_write_block_reason(
         deployment="production", blueprint=blueprint, method=method,
         staging_payment_enabled=False) is None

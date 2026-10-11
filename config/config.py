@@ -55,6 +55,9 @@ class Config:
     # A temporary protection mechanism for legacy server-to-server /api/mobile
     # endpoints. Never bundle or hardcode this in a public client application.
     MOBILE_API_TOKEN = os.getenv("MOBILE_API_TOKEN")
+    # Staging-only independent HMAC key for read-only operator request grants.
+    # A shared backend bearer cannot authorize cross-customer data exports.
+    MOBILE_READ_TOKEN_SECRET = os.getenv("MOBILE_READ_TOKEN_SECRET")
     # Staging-only individual operator token; NEVER share with consumers or provider.
     OPERATOR_TOKEN_SECRET = os.getenv("OPERATOR_TOKEN_SECRET")
     MOBILE_SERVICE_ACTOR = "waterbill-internal-api"

@@ -33,6 +33,8 @@ jobs:
         run: python scripts/check_admin_route_guards.py
       - name: Confirm continuous Alembic revision chain
         run: python scripts/verify_revision_chain.py
+      - name: Require reviewed mobile GET endpoint inventory
+        run: python scripts/check_mobile_read_routes.py
       - name: Core regression suite
         run: python -m pytest -q tests/unit
 

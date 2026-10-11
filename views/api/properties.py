@@ -1,6 +1,8 @@
+from modules.auth.admin_gate import require_admin
 from views import app_views
 from flask import request, jsonify, Response, current_app
 from modules.properties.property import Property
+from modules.properties.property_policy import validate_property_changes
 from flask_login import login_required
 from typing import Tuple
 
@@ -8,6 +10,7 @@ from typing import Tuple
 # get properties
 @app_views.route('/api/properties', methods=['GET'], strict_slashes=False)
 @login_required
+@require_admin("view_properties")
 def get_all_properties():
     """
     Retrieves all the properties
@@ -19,11 +22,12 @@ def get_all_properties():
     properties = properties_tb.get_all()
     properties = list(map(lambda x: x.serialize(), properties))
     # print(properties)
-    return jsonify({'message': 'Properties retrieved successfully', 'success': True, 'payload': properties}), 201
+    return jsonify({'message': 'Properties retrieved successfully', 'success': True, 'payload': properties}), 200
 
 
 @app_views.route('/api/properties/save', methods=['POST'])
 @login_required
+@require_admin("manage_properties")
 def add_property():
     """
     Add a new property to the database.
@@ -32,53 +36,31 @@ def add_property():
         json: A json object containing the property's id.
     """
     properties = Property()
-
-    name = request.form['property_name']
-    current_app.logger.debug(f"Name: {name}")
-
-    property_exists = properties.Model.query.filter(properties.Model.property_name.like(name)).first()
-    if property_exists:
+    try:
+        new_property_data = validate_property_changes(request.form)
+    except ValueError as exc:
+        return jsonify({'error': str(exc), 'success': False}), 400
+    required = {'property_name', 'property_function', 'price',
+                'deposit_terms', 'landlord_phone', 'referee_phone'}
+    if not required.issubset(new_property_data):
+        return jsonify({'error': 'Missing required property fields', 'success': False}), 400
+    name = new_property_data['property_name']
+    if properties.Model.query.filter(properties.Model.property_name == name).first():
         return jsonify({'error': 'Property already exists', 'success': False}), 400
-
-    new_property_data = {
-        'property_name': name,
-        'property_function': request.form['property_function'],
-        'identity_lr_number': request.form['identity_lr_number'],
-        'size': request.form['size'],
-        'price': request.form['price'],
-        'floors': request.form['floors'],
-        'units': request.form['units'],
-        'county': request.form['county'],
-        'town': request.form['town'],
-        'road': request.form['road'],
-        'landmark': request.form['landmark'],
-        'gis_location': request.form['gis_location'],
-        'tenure': request.form['tenure'],
-        'deposit_terms': request.form['deposit_terms'],
-        'commercial_deposit': request.form.get('commercial_deposit'),
-        'residential_deposit': request.form.get('residential_deposit'),
-        'fiber_optics': request.form['fiber_optics'],
-        'power_backup': request.form['power_backup'],
-        'water': request.form['water'],
-        'waste_management': request.form['waste_management'],
-        'parking': request.form['parking'],
-        'nearest_network_type': request.form['nearest_network_type'],
-        'landlord_name': request.form['landlord_name'],
-        'landlord_phone': request.form['landlord_phone'],
-        'referee_name': request.form['referee_name'],
-        'referee_phone': request.form['referee_phone']
-    }
     try:
         property = properties.create(**new_property_data)
-    except Exception as e:
-        return jsonify({'error': str(e), 'success': False}), 400
+    except Exception:
+        # Avoid exposing database constraint messages and connection strings.
+        current_app.logger.exception('Property creation failed')
+        return jsonify({'error': 'Property could not be saved', 'success': False}), 500
     res_string = '{}, Property was created successfully'.format(property.property_name)
     return jsonify({'message': res_string, 'success': True}), 201
 
 
-@app_views.route('/api/properties/<int:property_id>', methods=['DELETE'])
+@app_views.route('/api/properties/<string:property_id>', methods=['DELETE'])
 @login_required
-def delete_property(property_id: int) -> Tuple[Response, int]:
+@require_admin("manage_properties")
+def delete_property(property_id: str) -> Tuple[Response, int]:
     """
     Delete a property from the database.
 
@@ -97,9 +79,10 @@ def delete_property(property_id: int) -> Tuple[Response, int]:
     return jsonify({'message': 'Property deleted successfully', 'success': True}), 200
 
 
-@app_views.route('/api/properties/<int:property_id>', methods=['PUT'])
+@app_views.route('/api/properties/<string:property_id>', methods=['PUT'])
 @login_required
-def edit_property(property_id: int) -> Tuple[Response, int]:
+@require_admin("manage_properties")
+def edit_property(property_id: str) -> Tuple[Response, int]:
     """
     Edit a property in the database.
 
@@ -114,14 +97,10 @@ def edit_property(property_id: int) -> Tuple[Response, int]:
     if not property:
         return jsonify({'error': 'Property not found', 'success': False}), 404
 
-    property_data = {
-        'name': request.form['name'],
-        'location': request.form['location'],
-        'county': request.form['county'],
-        'town': request.form['town'],
-        'building_name': request.form['building'],
-        'floor_no': request.form['floor_no'],
-    }
+    try:
+        property_data = validate_property_changes(request.form)
+    except ValueError as exc:
+        return jsonify({'success': False, 'error': str(exc)}), 400
     property.update_mult_cols(**property_data)
-    res_string = '{}, Property was updated successfully'.format(property.name)
+    res_string = '{}, Property was updated successfully'.format(property.property_name)
     return jsonify({'message': res_string, 'success': True}), 200

@@ -23,9 +23,18 @@ def test_audit_rejects_new_unprotected_user_write_endpoint():
                audit_guarded_routes({file: insecure}))
 
 
-def test_audit_allows_only_explicit_legacy_read_only_listings():
+def test_audit_protects_cross_branch_read_only_listings_too():
     file = 'views/api/branches.py'
     source = (ROOT / file).read_text(encoding='utf-8')
     assert audit_guarded_routes({file: source}) == []
-    insecure = source.replace("methods=['GET'], strict_slashes=False", "methods=['POST'], strict_slashes=False", 1)
+    insecure = source.replace('@require_admin("view_branch")', '', 1)
     assert any('/api/branches' in s for s in audit_guarded_routes({file: insecure}))
+
+
+def test_audit_protects_landlord_data_and_property_writes():
+    file = 'views/api/properties.py'
+    source = (ROOT / file).read_text(encoding='utf-8')
+    assert audit_guarded_routes({file: source}) == []
+    for action in ('view_properties', 'manage_properties'):
+        insecure = source.replace(f'@require_admin("{action}")', '', 1)
+        assert any('/api/properties' in s for s in audit_guarded_routes({file: insecure}))

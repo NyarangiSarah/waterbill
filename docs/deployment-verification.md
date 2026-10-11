@@ -112,3 +112,16 @@ recovery signing secrets, trusted HTTPS public URL and SMTP; backups and a
 real end-to-end email test are mandatory before switching on real account
 onboarding. For details, deployment constraints and rollback refusal see
 [`stage7-account-recovery.md`](stage7-account-recovery.md).
+
+## Stage 8 read security gate (10 October 2026)
+
+Until a verified tenant mapping and trusted operator issuer are deployed, the
+old mobile API can **no longer read customer/bill/payment records** in
+production/development merely with `MOBILE_API_TOKEN`. Staging read access
+requires an independently signed, request-bound read proof and current database
+cross-branch privileges. Production payment writes remain disabled. See
+[`stage8-resource-access-and-read-controls.md`](stage8-resource-access-and-read-controls.md)
+for the explicit list of changed behavior, secure key requirements, browser
+property API changes, manual acceptance criteria and rollback limitations.
+Run `python scripts/check_mobile_read_routes.py` in addition to the admin route
+checker to reject accidental new unreviewed GETs.

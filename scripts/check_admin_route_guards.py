@@ -14,20 +14,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PRIVILEGED_PREFIXES = (
     '/users', '/api/users/', '/api/branches', '/api/clusters', '/api/company',
-    '/dashboard/admin', '/auth/register/user',
+    '/dashboard/admin', '/api/properties', '/auth/register/user',
     '/auth/register/resend_verification_email', '/auth/reset_password',
     '/auth/activate_or_deactivate_user', '/auth/register/client',
 )
 FILES = (
     'views/users.py', 'views/auth.py', 'views/api/users.py',
     'views/api/branches.py', 'views/api/clusters.py', 'views/api/company.py',
-    'views/admin.py', 'views/dashboard.py',
+    'views/admin.py', 'views/dashboard.py', 'views/api/properties.py',
 )
-# Backend read-only listings for non-administrators are outside this stage.
-# They must remain GET-only and require login; don't silently extend this list.
-READ_ONLY_ALLOWED = frozenset({
-    '/api/branches', '/api/clusters', '/api/clusters/<int:cluster_id>',
-})
+# All cross-branch read endpoints now require explicit database-backed rights.
+READ_ONLY_ALLOWED = frozenset()
 
 
 def _decorator_name(decorator) -> str | None:

@@ -16,6 +16,7 @@ from config import config
 from flask_login import LoginManager
 from modules.utils.mailer import mail
 from modules.utils.service_auth import valid_service_bearer, mobile_write_block_reason
+from modules.utils.mobile_read_http import enforce_staging_read
 from modules.utils.action_proof import (
     MAX_BODY_BYTES, verify_action_proof,
 )
@@ -100,6 +101,13 @@ def load_config(flask_app: Flask) -> None:
             raise RuntimeError("Password recovery key must be independent")
         if os.environ["SECRET_KEY"] == os.environ["MOBILE_API_TOKEN"]:
             raise RuntimeError("SECRET_KEY and MOBILE_API_TOKEN must be different secrets")
+        # Production legacy reads are disabled even with these credentials. If
+        # read credentials are configured for testing, do not reuse other keys.
+        read_key = os.getenv("MOBILE_READ_TOKEN_SECRET")
+        if read_key and read_key in {
+                os.environ["SECRET_KEY"], os.environ["MOBILE_API_TOKEN"],
+                os.getenv("OPERATOR_TOKEN_SECRET"), os.getenv("PASSWORD_RECOVERY_KEY")}:
+            raise RuntimeError("Mobile read signing key must be independent")
         try:
             db_url = make_url(os.getenv("DB_URL") or os.environ["DATABASE_URL"])
         except Exception as exc:
@@ -159,6 +167,10 @@ def create_app():
         )
         if reason:
             return jsonify({"error": reason}), 503
+        if request.method.upper() in {"GET", "HEAD"}:
+            # Shared service bearer was checked above; the separate gate
+            # validates current DB privileges and a request-bound read proof.
+            return enforce_staging_read(flask_app, db)
         if request.method.upper() not in {"GET", "HEAD", "OPTIONS"}:
             # Do not allow the old shared bearer to authorize ANY financial
             # mutation on its own, even in the development/staging environment.

@@ -8,6 +8,7 @@ from typing import Tuple
 
 @app_views.route('/api/clusters', methods=['GET'], strict_slashes=False)
 @login_required
+@require_admin("view_branch")
 def get_all_clusters():
     """
     Retrieves all the clusters
@@ -18,7 +19,7 @@ def get_all_clusters():
     clusters_tb = Clusters()
     clusters = clusters_tb.get_all()
     clusters = list(map(lambda x: x.serialize(), clusters))
-    return jsonify({'message': 'Clusters retrieved successfully', 'success': True, 'payload': clusters}), 201
+    return jsonify({'message': 'Clusters retrieved successfully', 'success': True, 'payload': clusters}), 200
 
 
 @app_views.route('/api/clusters/', methods=['POST'])
@@ -97,6 +98,7 @@ def edit_cluster(cluster_id: int) -> Response:
 
 @app_views.route('/api/clusters/<int:cluster_id>', methods=['GET'])
 @login_required
+@require_admin("view_branch")
 def get_cluster(cluster_id: int) -> Response:
     """
     Gets a cluster.

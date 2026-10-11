@@ -10,6 +10,7 @@ from typing import Tuple
 # get branches
 @app_views.route('/api/branches', methods=['GET'], strict_slashes=False)
 @login_required
+@require_admin("view_branch")
 def get_all_branches():
     """
     Retrieves all the branches
@@ -21,7 +22,7 @@ def get_all_branches():
     branches = branches_tb.get_all()
     branches = list(map(lambda x: x.serialize(), branches))
     # print(branches)
-    return jsonify({'message': 'Branches retrieved successfully', 'success': True, 'payload': branches}), 201
+    return jsonify({'message': 'Branches retrieved successfully', 'success': True, 'payload': branches}), 200
 
 
 @app_views.route('/api/branches', methods=['POST'])
