@@ -1,0 +1,11 @@
+{
+  "baseline_stage13_core_nonblank": 23307,
+  "added_core_nonblank": 775,
+  "new_estimated_core_nonblank": 24082,
+  "requested_target": 35123,
+  "remaining": 11041,
+  "includes_testing_lines": false,
+  "tests_passed": 1082,
+  "tests_skipped_postgresql": 10,
+  "AI_assisted": true
+}
