@@ -54,10 +54,12 @@ def login():
         session['messages'] = message
         return redirect(url_for('app_views.index'), 302)
     if user.has_reset_password:
-        return redirect(url_for('app_views.reset_user_password'), 302)
+        return redirect(url_for('app_views.forgot_user_password'), 302)
 
     discard_admin_csrf(session)
-    session['user'] = user.serialize()
+    # Do not place a serialized account/password hash in a signed browser cookie.
+    session.pop('user', None)
+    session['auth_epoch'] = user.auth_epoch
     login_user(user)
     next_link = safe_login_next(request.args.get('next'))
     return redirect(next_link or url_for('app_views.dashboard_home'), 302)
@@ -75,6 +77,7 @@ def logout():
     logout_user()
     discard_admin_csrf(session)
     session.pop('user', None)
+    session.pop('auth_epoch', None)
     return redirect(url_for('app_views.index'), 302)
 
 
@@ -98,9 +101,9 @@ def register_user_post():
         return jsonify({"error": str(e), 'success': False}), 400
     except IntegrityError:
         return jsonify({"error": 'User with that phone number exists', 'success': False}), 400
-    except Exception as e:
-        return jsonify({"error": str(e), 'success': False}), 500
-    return jsonify({"success": True, 'message': 'User created successfully.', 'payload': user.serialize()}), 201
+    except Exception:
+        return jsonify({"error": 'Registration temporarily unavailable', 'success': False}), 503
+    return jsonify({"success": True, 'message': 'User created successfully.', 'payload': {'id': user.id}}), 201
 
 
 @app_views.route("/auth/register/verify", strict_slashes=False, methods=['GET'])
@@ -112,7 +115,8 @@ def register_verify():
         A redirect to the dashboard homepage if the registration is successful
         otherwise, a rendered template of the current page with an error message
     """
-    return render_template("/auth/register.html")
+    # Legacy emailed passwords are no longer accepted for registration.
+    return render_template('auth/recovery_help.html')
 
 
 @app_views.route("/auth/reset", strict_slashes=False, methods=['GET'])
@@ -124,7 +128,8 @@ def reset_user_password():
         A redirect to the dashboard homepage if the registration is successful
         otherwise, a rendered template of the current page with an error message
     """
-    return render_template("/auth/reset.html")
+    # Replace the obsolete current-password reset form with recovery request.
+    return redirect(url_for('app_views.forgot_user_password'), 302)
 
 
 @app_views.route("/auth/forgotpassword", strict_slashes=False, methods=['GET'])
@@ -138,34 +143,15 @@ def forgot_user_password():
 
 @app_views.route("/auth/register/verify", strict_slashes=False, methods=['POST'])
 def register_verify_get():
-    """
-    Process the registration form on the /register route
-
-    Returns:
-        A redirect to the dashboard homepage if the registration is successful
-        otherwise, a rendered template of the current page with an error message
-    """
-    try:
-        users.verify_user_registration(request.form)
-    except ValueError as e:
-        return jsonify({"error": str(e), 'success': False}), 400
-    return jsonify({"success": True, 'message': 'User created successfully.'}), 201
+    """Retired: credentials emailed under legacy code are not a proof of identity."""
+    return jsonify({'error': 'Use the one-time email invitation link'}), 410
 
 
 @app_views.route("/auth/reset/verify", strict_slashes=False, methods=['POST'])
 def reset_verify_get():
-    """
-    Process the registration form on the /register route
+    """Retired: credential recovery requires a redeemed one-time email token."""
+    return jsonify({'error': 'Use the one-time email recovery link'}), 410
 
-    Returns:
-        A redirect to the dashboard homepage if the registration is successful
-        otherwise, a rendered template of the current page with an error message
-    """
-    try:
-        users.verify_user_pass_reset(request.form)
-    except ValueError as e:
-        return jsonify({"error": str(e), 'success': False}), 400
-    return jsonify({"success": True, 'message': 'User created successfully.'}), 201
 
 # @app_views.route("/register/confirm", strict_slashes=False, methods=['GET'])
 # def confirm_email():
@@ -214,8 +200,8 @@ def resend_verification_email(user_id):
         return jsonify({"error": "Email already verified", 'success': False}), 400
     try:
         users_table.resend_verification_email(user)
-    except ValueError as e:
-        return jsonify({"error": str(e), 'success': False}), 400
+    except Exception:
+        return jsonify({"error": 'Invitation email unavailable', 'success': False}), 503
     return jsonify({"success": True, 'message': 'Email sent successfully.'}), 201
 
 
@@ -239,24 +225,65 @@ def reset_password(user_id):
         return jsonify({"error": "User not verified", 'success': False}), 400
     try:
         users_table.reset_password(user)
-    except ValueError as e:
-        return jsonify({"error": str(e), 'success': False}), 400
+    except Exception:
+        return jsonify({"error": 'Recovery email unavailable', 'success': False}), 503
     return jsonify({"success": True, 'message': 'Password reset successfully.'}), 201
 
 
 # second reset user password
 @app_views.route("/auth/forgotpassword", strict_slashes=False, methods=['POST'])
 def forgot_password():
-    """Fail closed: public temporary-password rotation is not a reset flow.
+    """Always return the same result for known, unknown and throttled emails."""
+    from modules.auth.recovery_service import request_staff_recovery, RecoveryUnavailable
+    from modules.auth.recovery_core import normalize_email
+    data = request.get_json(silent=True)
+    email = request.form.get('email') or (data.get('email') if isinstance(data, dict) else None)
+    if not normalize_email(email):
+        return jsonify({'error': 'Enter a valid email address'}), 400
+    try:
+        request_staff_recovery(email, remote_ip=request.remote_addr or 'unknown')
+    except RecoveryUnavailable:
+        return jsonify({'error': 'Recovery is temporarily unavailable'}), 503
+    return jsonify({'success': True,
+                    'message': 'If the account is eligible, instructions will be emailed.'}), 200
 
-    Stage 5 allowed anonymous callers to rotate another user's password using
-    only an email address. A durable one-time token, throttling, and recipient
-    confirmation are needed before this endpoint can safely be restored.
-    """
-    return jsonify({
-        'success': False,
-        'error': 'Self-service password reset is unavailable; contact an administrator',
-    }), 503
+
+@app_views.route("/auth/recover", strict_slashes=False, methods=['GET'])
+def recovery_form():
+    """No secret in GET path/query; the browser receives it only as a fragment."""
+    from flask import make_response
+    import secrets
+    if request.query_string:
+        return jsonify({'error': 'Invalid recovery link'}), 400
+    nonce = secrets.token_urlsafe(20)
+    res = make_response(render_template('auth/recover_link.html', script_nonce=nonce))
+    res.headers['Cache-Control'] = 'no-store, private, max-age=0'
+    res.headers['Referrer-Policy'] = 'no-referrer'
+    res.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    res.headers['Content-Security-Policy'] = (
+        "default-src 'none'; script-src 'nonce-" + nonce +
+        "'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+    return res
+
+
+@app_views.route("/auth/recover", strict_slashes=False, methods=['POST'])
+def recovery_submit():
+    """Account-locked, atomic single-use exchange; no raw tokens logged."""
+    from modules.auth.recovery_service import consume_account_link, RecoveryUnavailable
+    from modules.auth.recovery_core import RecoveryRejected
+    token = request.form.get('token')
+    try:
+        consume_account_link(raw_token=token, new_password=request.form.get('new_password'),
+                             confirm_password=request.form.get('confirm_password'))
+    except RecoveryRejected:
+        return jsonify({'error': 'Invalid or expired link or invalid password'}), 400
+    except RecoveryUnavailable:
+        return jsonify({'error': 'Recovery is temporarily unavailable'}), 503
+    # Old sessions are invalidated through account.auth_epoch in the DB.
+    response = jsonify({'success': True, 'message': 'Password updated; please sign in again.'})
+    response.headers['Cache-Control'] = 'no-store, private, max-age=0'
+    response.headers['Referrer-Policy'] = 'no-referrer'
+    return response, 200
 
 
 @app_views.route("/auth/activate_or_deactivate_user/<user_id>", strict_slashes=False, methods=['POST'])
@@ -286,6 +313,8 @@ def activate_or_deactivate_user(user_id):
 
 # // CLIENT SERVICES
 @app_views.route("/auth/register/client", strict_slashes=False, methods=['POST'])
+@login_required
+@require_admin("manage_accounts")
 def register_client_post():
     """
     Process the registration form on the /register/client route
@@ -301,9 +330,9 @@ def register_client_post():
         return jsonify({"error": str(e), 'success': False}), 400
     except IntegrityError:
         return jsonify({"error": 'Account with that email or phone number exists', 'success': False}), 400
-    except Exception as e:
-        return jsonify({"error": str(e), 'success': False}), 500
-    return jsonify({"success": True, 'message': 'Account created successfully.', 'payload': client.serialize()}), 201
+    except Exception:
+        return jsonify({"error": 'Registration temporarily unavailable', 'success': False}), 503
+    return jsonify({"success": True, 'message': 'Account created successfully.', 'payload': {'id': client.id}}), 201
 
 # Phone login
 

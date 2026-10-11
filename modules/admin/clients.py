@@ -2,6 +2,7 @@ from modules.base_utils import BaseUtils
 from db.models.admin.client import Client, ClientSchema
 from modules.utils.mailer import send_email, send_mail_flask
 from modules.utils.encryption import encrypt, check_password
+import secrets
 from modules.utils.files import upload_file
 from flask import request
 import os
@@ -63,29 +64,20 @@ class Clients(BaseUtils):
         if client_with_phone:
             raise ValueError('Client with phone number {} already exists'.format(phone))
         
-        mutable_dict = data.copy()
-        raw_password = self.unique_id()
-        encrypted_password = encrypt(raw_password)
-        mutable_dict['password'] = encrypted_password
-        
-        # Create client
+        # Public registration cannot set password, verification or ORM IDs.
+        allowed = {'name', 'email', 'phone', 'id_no'}
+        if set(data) - allowed or not all(data.get(k) for k in ('name', 'email', 'phone')):
+            raise ValueError('Invalid client registration fields')
+        mutable_dict = {k: data[k] for k in allowed if k in data}
+        mutable_dict['client_verified'] = False
+        mutable_dict['has_reset_password'] = True
+        mutable_dict['active_inactive_status'] = None
+        mutable_dict['password'] = encrypt(secrets.token_urlsafe(48))
+        from modules.auth.recovery_service import _configuration
+        _configuration()
         client = self.create(**mutable_dict)
-
-        mutable_dict['password'] = raw_password
-        mutable_dict['url'] = '{}/auth/register/verify'.format(SITE_URL)
-
-        # save image to db
-        file = request.files.get('passport')
-        if file:
-            file_name = upload_file(file)
-            client.update_mult_cols(passport_img=file_name)
-
-        # Get company details
-        company = Company().get()
-        company_initials = company.initials if company else 'SYSTEM'
-
-        # send email to client
-        send_mail_flask([client.email], f'User registration {company_initials}', 'auth/user_reg_email_template.html', **mutable_dict)
+        from modules.auth.recovery_service import issue_account_link
+        issue_account_link(client, purpose='invite', source_ip=request.remote_addr or 'unknown')
         return client
 
     def get_all_and_serialize(self) -> list:
@@ -170,100 +162,20 @@ class Clients(BaseUtils):
         send_email(f"User registration {company_name}", "info@bcakenya.net", [client.email], email_message)
 
     def verify_client_registration(self, form_data: dict) -> None:
-        """
-        Verifies a client registration
-
-        Args:
-            form_data: A dict containing the client id and the verification code
-
-        Returns:
-            None
-
-        Raises:
-            ValueError: If the client does not exist
-        """
-        email = form_data.get('email')
-        current_password = form_data.get('current_password')
-        existing_client: Client = self.get(email=email)
-        if not existing_client:
-            raise ValueError('Error. Client does not exist.')
-        if existing_client.client_verified:
-            raise ValueError('Client already verified')
-        if not check_password(current_password, existing_client.password):
-            raise ValueError('Invalid current password value. Use the password sent in email to verify your account')
-        new_password = form_data.get('new_password')
-        encrypted_pass = encrypt(new_password)
-        existing_client.update_mult_cols(client_verified=True, has_reset_password=False, password=encrypted_pass)
+        raise ValueError('Legacy password verification is disabled; use the invitation link')
 
     def verify_client_pass_reset(self, form_data: dict) -> None:
-        """
-        Verifies a client registration
-
-        Args:
-            form_data: A dict containing the client id and the verification code
-
-        Returns:
-            None
-
-        Raises:
-            ValueError: If the client does not exist
-        """
-        email = form_data.get('email')
-        current_password = form_data.get('current_password')
-        existing_client: Client = self.get(email=email)
-        if not existing_client:
-            raise ValueError('Error. Client does not exist.')
-        if not check_password(current_password, existing_client.password):
-            raise ValueError('Invalid current password value. Use the password sent in email to verify your account')
-        new_password = form_data.get('new_password')
-        encrypted_pass = encrypt(new_password)
-        existing_client.update_mult_cols(client_verified=True, has_reset_password=False,
-                                       password=encrypted_pass)
+        raise ValueError('Legacy temporary-password reset is disabled; use account recovery')
 
     def resend_verification_email(self, client: Client) -> None:
-        """
-        Resends the verification email to a client
-
-        Args:
-            client: The client to resend the email to
-
-        Returns:
-            None
-
-        Raises:
-            ValueError: If the client does not exist
-        """
-        url = '{}/auth/register/verify'.format(SITE_URL)
-        self.reset_password(client, url)
+        from modules.auth.recovery_service import issue_account_link
+        issue_account_link(client, purpose='invite', source_ip=request.remote_addr or 'admin')
 
     def reset_password(self, client: Client, url: str = None) -> None:
-        """
-        Resets the password of a client
-
-        Args:
-            client: The client to reset the password of
-            url: The url to redirect to after resetting the password
-
-        Returns:
-            None
-
-        Raises:
-            ValueError: If the client does not exist
-        """
-        url = url or '{}/auth/reset'.format(SITE_URL)
-        raw_password = self.unique_id()
-        encrypted_password = encrypt(raw_password)
-        client.update_mult_cols(password=encrypted_password, has_reset_password=True)
-        
-        # Get company details
-        company = Company().get()
-        company_initials = company.initials if company else 'SYSTEM'
-        
-        serialized_client = client.serialize()
-        serialized_client['password'] = raw_password
-        mutable_dict = {'email': client.email, 'url': url, **serialized_client}
-        send_mail_flask([client.email], f'User registration {company_initials}', 'auth/user_reg_email_template.html', **mutable_dict)
-
-    
-
-    
+        from modules.auth.recovery_service import issue_account_link
+        from modules.auth.recovery_service import _configuration
+        _configuration()
+        client.has_reset_password = True
+        client.auth_epoch = (client.auth_epoch or 0) + 1
+        client.save()
+        issue_account_link(client, purpose='reset', source_ip=request.remote_addr or 'admin')

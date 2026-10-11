@@ -22,11 +22,11 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
-HEAD_REVISION = "f42a0916d77c"
+HEAD_REVISION = "7b71c6d8e2f0"
 REQUIRED_TABLES = {
     "bills", "payments", "payment_allocations", "settlement_entries",
     "payment_reversals", "meter_accounts", "alembic_version",
-    "staging_operator_proof_uses",
+    "staging_operator_proof_uses", "account_recovery_tokens", "account_recovery_limits",
 }
 PAYMENT_WRITE_ROUTES = (
     "create_payment", "apply_bill_settlement", "reverse_recorded_payment",
@@ -65,6 +65,20 @@ def validate_environment(env: dict[str, str], mode: str) -> list[str]:
                     env.get("SECRET_KEY"), env.get("MOBILE_API_TOKEN")
                 }):
             failures.append("Independent staging OPERATOR_TOKEN_SECRET is required for test payment writes")
+    recovery_key = env.get('PASSWORD_RECOVERY_KEY')
+    recovery_base = env.get('PASSWORD_RECOVERY_BASE_URL')
+    if recovery_key or recovery_base:
+        try:
+            from modules.auth.recovery_core import _secret, validate_base_url
+            _secret(recovery_key)
+            validate_base_url(recovery_base, production=mode == 'production')
+            if recovery_key in {env.get('SECRET_KEY'), env.get('MOBILE_API_TOKEN'),
+                                env.get('OPERATOR_TOKEN_SECRET')}:
+                failures.append('Recovery signing key must differ from every other secret')
+            if not env.get('MAIL_SERVER') or not env.get('MAIL_DEFAULT_SENDER'):
+                failures.append('Recovery email requires a configured SMTP server and sender')
+        except (ValueError, TypeError):
+            failures.append('Recovery settings are unsafe or incomplete')
     if mode == "production":
         failures.append(
             "Production payment posting remains blocked: identity issuance, resource-scoped "
@@ -121,6 +135,34 @@ def audit_connection(connection) -> list[str]:
         if expected - actual:
             failures.append(f"{table}: missing columns: " + ", ".join(sorted(expected - actual)))
 
+    token_cols = {c['name'] for c in inspector.get_columns('account_recovery_tokens')}
+    required_token_cols = {'token_digest', 'subject_kind', 'subject_id', 'purpose',
+                           'credential_digest', 'created_at', 'expires_at', 'used_at'}
+    if required_token_cols - token_cols:
+        failures.append('Recovery token table is missing required columns')
+    throttle_cols = {c['name'] for c in inspector.get_columns('account_recovery_limits')}
+    if {'bucket_key', 'window_started', 'hits'} - throttle_cols:
+        failures.append('Recovery throttle table is missing required columns')
+    for table, key in (('account_recovery_tokens', 'token_digest'),
+                       ('account_recovery_limits', 'bucket_key')):
+        pk = inspector.get_pk_constraint(table)
+        if set(pk.get('constrained_columns') or ()) != {key}:
+            failures.append(table + ': missing unique primary key')
+    recovery_checks = {x.get('name') for x in inspector.get_check_constraints('account_recovery_tokens')}
+    for required in ('ck_recovery_kind', 'ck_recovery_purpose', 'ck_recovery_expiry'):
+        if required not in recovery_checks:
+            failures.append('Recovery token register missing check: ' + required)
+    if 'ck_recovery_hits_positive' not in {
+            x.get('name') for x in inspector.get_check_constraints('account_recovery_limits')}:
+        failures.append('Recovery rate-limit register lacks positive-hit check')
+    if 'ix_recovery_subject' not in {
+            i.get('name') for i in inspector.get_indexes('account_recovery_tokens')}:
+        failures.append('Recovery subject revocation index is missing')
+    for table in ('users', 'clients'):
+        if table in tables and 'auth_epoch' not in {
+                column['name'] for column in inspector.get_columns(table)}:
+            failures.append(table + ': session revocation epoch is missing')
+
     proof_columns = {c["name"] for c in inspector.get_columns("staging_operator_proof_uses")}
     if {"fingerprint", "operator_id", "action", "used_at"} - proof_columns:
         failures.append("Staging operator proof register has missing columns")
@@ -175,7 +217,7 @@ def audit_connection(connection) -> list[str]:
     revisions = {row[0] for row in connection.execute(
         text("SELECT version_num FROM alembic_version"))}
     if revisions != {HEAD_REVISION}:
-        failures.append("Database is not at the approved Stage 5 Alembic head")
+        failures.append("Database is not at the approved Stage 7 Alembic head")
 
     # Do not query using columns that do not exist on an incomplete deployment.
     if any(expected - columns_present[table] for table, expected in expected_columns.items()):

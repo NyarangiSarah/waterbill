@@ -30,6 +30,12 @@ class Config:
     REMEMBER_COOKIE_HTTPONLY = True
     UPLOAD_FOLDER = "./static/uploads/"
 
+    # Independent recovery signing key; not the Flask session or API key.
+    PASSWORD_RECOVERY_KEY = os.getenv("PASSWORD_RECOVERY_KEY")
+    # Fixed public URL avoids Host-header poisoned password links.
+    PASSWORD_RECOVERY_BASE_URL = os.getenv("PASSWORD_RECOVERY_BASE_URL")
+    PROJECT_ENVIRONMENT = os.getenv("PROJECT_ENV", "development").lower()
+
     MAIL_SERVER = os.getenv("MAIL_SERVER")
     MAIL_PORT = int(os.getenv("MAIL_PORT", "465"))
     MAIL_USERNAME = os.getenv("MAIL_USERNAME")

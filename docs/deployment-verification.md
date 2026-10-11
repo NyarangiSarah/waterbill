@@ -102,3 +102,13 @@ reconciliation still blocks production enablement.
   time-bound, one-use recovery-token design is implemented and deployed.
 - Do not change production financial-write blocks without a reviewed
   payment-provider and tenant-authorization release.
+
+## Stage 7 account recovery rollout
+
+The current single Alembic head is now **`7b71c6d8e2f0`**, superseding
+`f42a0916d77c`. The staging preflight requires recovery tables, uniqueness,
+checks, expiry index and account `auth_epoch` columns. Configure independent
+recovery signing secrets, trusted HTTPS public URL and SMTP; backups and a
+real end-to-end email test are mandatory before switching on real account
+onboarding. For details, deployment constraints and rollback refusal see
+[`stage7-account-recovery.md`](stage7-account-recovery.md).

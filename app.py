@@ -64,7 +64,15 @@ def initialize_login_manager(flask_app: Flask) -> None:
         Returns:
             The user object.
         """
-        return Users().get(id=user_id)
+        from db.create import db
+        from db.models.admin.user import User
+        user = db.session.get(User, user_id)
+        if (user is None or user.user_verified is not True
+                or user.active_inactive_status is not None
+                or user.has_reset_password is not False
+                or session.get('auth_epoch') != user.auth_epoch):
+            return None
+        return user
 
 
 def load_config(flask_app: Flask) -> None:
@@ -84,6 +92,12 @@ def load_config(flask_app: Flask) -> None:
         if (os.getenv("DB_URL") and os.getenv("DATABASE_URL")
                 and os.environ["DB_URL"] != os.environ["DATABASE_URL"]):
             raise RuntimeError("DB_URL and DATABASE_URL cannot disagree")
+        # Recovery is optional for a deployment; when unconfigured, recovery
+        # endpoints fail closed and never rotate a password.
+        if os.getenv("PASSWORD_RECOVERY_KEY") and os.getenv("PASSWORD_RECOVERY_KEY") in {
+                os.environ["SECRET_KEY"], os.environ["MOBILE_API_TOKEN"],
+                os.getenv("OPERATOR_TOKEN_SECRET")}:
+            raise RuntimeError("Password recovery key must be independent")
         if os.environ["SECRET_KEY"] == os.environ["MOBILE_API_TOKEN"]:
             raise RuntimeError("SECRET_KEY and MOBILE_API_TOKEN must be different secrets")
         try:

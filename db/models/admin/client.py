@@ -27,6 +27,7 @@ class Client(UserMixin, BaseModel, db.Model):
 
 
     has_reset_password = db.Column(db.Boolean, nullable=True, default=False)
+    auth_epoch = db.Column(db.Integer, nullable=False, default=0, server_default="0")
 
     def __init__(self, *args, **kwargs):
         """
@@ -72,6 +73,8 @@ class ClientSchema(SQLAlchemyAutoSchema):
         """
         model = Client
         load_instance = True
+        # Password hashes are credentials, never API/session representation data.
+        exclude = ('password',)
 
 
 Client.schema = ClientSchema()

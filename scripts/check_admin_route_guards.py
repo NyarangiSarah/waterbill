@@ -16,7 +16,7 @@ PRIVILEGED_PREFIXES = (
     '/users', '/api/users/', '/api/branches', '/api/clusters', '/api/company',
     '/dashboard/admin', '/auth/register/user',
     '/auth/register/resend_verification_email', '/auth/reset_password',
-    '/auth/activate_or_deactivate_user',
+    '/auth/activate_or_deactivate_user', '/auth/register/client',
 )
 FILES = (
     'views/users.py', 'views/auth.py', 'views/api/users.py',

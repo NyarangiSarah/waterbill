@@ -30,6 +30,8 @@ audit = module_from("scripts/deploy_preflight.py", "_stage3_deploy_audit")
 meter = module_from("scripts/audit_meter.py", "_stage3_meter_audit")
 migration = module_from("migrations/versions/d591e367a442_append_only_settlement_ledger.py",
                         "_stage3_migration")
+recovery_migration = module_from("migrations/versions/7b71c6d8e2f0_account_recovery_one_time_tokens.py",
+                                "_stage7_recovery_migration")
 proof_migration = module_from("migrations/versions/f42a0916d77c_staging_request_proof_replay.py",
                               "_stage5_migration")
 
@@ -43,6 +45,8 @@ def finance_db(tmp_path):
         dbapi_conn.execute("PRAGMA foreign_keys = ON")
 
     md = MetaData()
+    Table("users", md, Column("id", String(60), primary_key=True))
+    Table("clients", md, Column("id", String(60), primary_key=True))
     Table("meter_accounts", md, Column("id", String(60), primary_key=True))
     Table("payments", md,
           Column("id", String(60), primary_key=True),
@@ -68,6 +72,7 @@ def finance_db(tmp_path):
         with Operations.context(MigrationContext.configure(connection)):
             migration.upgrade()
             proof_migration.upgrade()
+            recovery_migration.upgrade()
         connection.execute(text("INSERT INTO alembic_version(version_num) VALUES (:rev)"),
                            {"rev": audit.HEAD_REVISION})
         connection.execute(text("INSERT INTO meter_accounts(id) VALUES ('M1'), ('M2')"))
@@ -106,7 +111,7 @@ def test_alembic_wrong_head_cannot_be_reported_ready(finance_db):
     with finance_db.begin() as conn:
         conn.execute(text("UPDATE alembic_version SET version_num='c842e29bd1f0'"))
     with finance_db.connect() as conn:
-        assert any("approved Stage 5 Alembic head" in e for e in audit.audit_connection(conn))
+        assert any("approved Stage 7 Alembic head" in e for e in audit.audit_connection(conn))
 
 
 def test_payment_to_foreign_meter_is_reported(finance_db):

@@ -36,6 +36,7 @@ class User(UserMixin, BaseModel, db.Model):
     permissions = db.relationship('Permission', backref='user', lazy=True,
                                   cascade='all, delete-orphan', uselist=False)
     has_reset_password = db.Column(db.Boolean, nullable=True, default=False)
+    auth_epoch = db.Column(db.Integer, nullable=False, default=0, server_default="0")
 
     def __init__(self, *args, **kwargs):
         """
@@ -89,6 +90,8 @@ class UserSchema(SQLAlchemyAutoSchema):
         """
         model = User
         load_instance = True
+        # Password hashes are credentials, never API/session representation data.
+        exclude = ('password',)
 
 
 User.schema = UserSchema()

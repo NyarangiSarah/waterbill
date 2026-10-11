@@ -9,7 +9,7 @@ audit = module_from_spec(spec)
 spec.loader.exec_module(audit)
 
 
-def test_current_three_revision_chain_is_continuous_and_has_single_head():
+def test_current_full_revision_chain_is_continuous_and_has_single_head():
     assert audit.audit_revision_graph() == []
 
 
@@ -28,8 +28,8 @@ def test_unapproved_head_is_rejected(tmp_path):
     (root / "versions").mkdir(parents=True)
     for source in (ROOT / "migrations/versions").glob("*.py"):
         shutil.copy2(source, root / "versions" / source.name)
-    file = next((root / "versions").glob("f42*.py"))
-    file.write_text(file.read_text().replace("revision = 'f42a0916d77c'",
+    file = next((root / "versions").glob("7b71*.py"))
+    file.write_text(file.read_text().replace("revision = '7b71c6d8e2f0'",
                                              "revision = 'nonexistent_head'"))
     assert "approved single head" in audit.audit_revision_graph(root)[0]
 

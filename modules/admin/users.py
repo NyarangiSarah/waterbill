@@ -3,6 +3,7 @@ from db.models.admin.user import User, UserSchema
 from db.models.admin.user_group import UserGroup
 from modules.utils.mailer import send_email, send_mail_flask
 from modules.utils.encryption import encrypt, check_password
+import secrets
 from modules.utils.files import upload_file
 from modules.admin.permissions import Permissions
 from flask import request
@@ -83,8 +84,9 @@ class Users(BaseUtils):
         mutable_dict['user_verified'] = False
         mutable_dict['has_reset_password'] = True
         mutable_dict['active_inactive_status'] = None
-        raw_password = self.unique_id()
-        encrypted_password = encrypt(raw_password)
+        # An impossible-to-know provisional password: no plaintext credentials
+        # will ever be emailed. Account activation requires a one-use link.
+        encrypted_password = encrypt(secrets.token_urlsafe(48))
         if 'team_id' in mutable_dict:
             from db.models.admin.team import Team
             from modules.auth.admin_policy import validate_team_scope
@@ -100,26 +102,22 @@ class Users(BaseUtils):
                 raise ValueError('Team must belong to the selected branch') from exc
         mutable_dict['password'] = encrypted_password
         
+        # Avoid creating a locked account if recovery is not even configured.
+        from modules.auth.recovery_service import _configuration
+        _configuration()
         # Create user
         user = self.create(**mutable_dict)
         # Update user permissions
         permissions_tb.determine_permissions(user)
 
-        mutable_dict['password'] = raw_password
-        mutable_dict['url'] = '{}/auth/register/verify'.format(SITE_URL)
-
-        # save image to db
+        # Registration is already committed. The account stays unverified until
+        # a durable invitation token is redeemed. Never include a password in mail.
         file = request.files.get('passport')
         if file:
             file_name = upload_file(file)
             user.update_mult_cols(passport_img=file_name)
-
-        # Get company details
-        company = Company().get()
-        company_initials = company.initials if company else 'SYSTEM'
-
-        # send email to user
-        send_mail_flask([user.email], f'User registration {company_initials}', 'auth/user_reg_email_template.html', **mutable_dict)
+        from modules.auth.recovery_service import issue_account_link
+        issue_account_link(user, purpose='invite', source_ip=request.remote_addr or 'unknown')
         return user
 
     def get_all_and_serialize(self) -> list:
@@ -204,99 +202,25 @@ class Users(BaseUtils):
         send_email(f"User registration {company_name}", "info@bcakenya.net", [user.email], email_message)
 
     def verify_user_registration(self, form_data: dict) -> None:
-        """
-        Verifies a user registration
-
-        Args:
-            form_data: A dict containing the user id and the verification code
-
-        Returns:
-            None
-
-        Raises:
-            ValueError: If the user does not exist
-        """
-        email = form_data.get('email')
-        current_password = form_data.get('current_password')
-        existing_user: User = self.get(email=email)
-        if not existing_user:
-            raise ValueError('Error. User does not exist.')
-        if existing_user.user_verified:
-            raise ValueError('User already verified')
-        if not check_password(current_password, existing_user.password):
-            raise ValueError('Invalid current password value. Use the password sent in email to verify your account')
-        new_password = form_data.get('new_password')
-        encrypted_pass = encrypt(new_password)
-        existing_user.update_mult_cols(user_verified=True, has_reset_password=False, password=encrypted_pass)
+        raise ValueError('Legacy password verification is disabled; use a one-time invitation')
 
     def verify_user_pass_reset(self, form_data: dict) -> None:
-        """
-        Verifies a user registration
-
-        Args:
-            form_data: A dict containing the user id and the verification code
-
-        Returns:
-            None
-
-        Raises:
-            ValueError: If the user does not exist
-        """
-        email = form_data.get('email')
-        current_password = form_data.get('current_password')
-        existing_user: User = self.get(email=email)
-        if not existing_user:
-            raise ValueError('Error. User does not exist.')
-        if not check_password(current_password, existing_user.password):
-            raise ValueError('Invalid current password value. Use the password sent in email to verify your account')
-        new_password = form_data.get('new_password')
-        encrypted_pass = encrypt(new_password)
-        existing_user.update_mult_cols(user_verified=True, has_reset_password=False,
-                                       password=encrypted_pass)
+        raise ValueError('Legacy temporary-password reset is disabled; use account recovery')
 
     def resend_verification_email(self, user: User) -> None:
-        """
-        Resends the verification email to a user
-
-        Args:
-            user: The user to resend the email to
-
-        Returns:
-            None
-
-        Raises:
-            ValueError: If the user does not exist
-        """
-        url = '{}/auth/register/verify'.format(SITE_URL)
-        self.reset_password(user, url)
+        """Resend an invitation without changing an existing password."""
+        from modules.auth.recovery_service import issue_account_link
+        issue_account_link(user, purpose='invite', source_ip=request.remote_addr or 'admin')
 
     def reset_password(self, user: User, url: str = None) -> None:
-        """
-        Resets the password of a user
-
-        Args:
-            user: The user to reset the password of
-            url: The url to redirect to after resetting the password
-
-        Returns:
-            None
-
-        Raises:
-            ValueError: If the user does not exist
-        """
-        url = url or '{}/auth/reset'.format(SITE_URL)
-        raw_password = self.unique_id()
-        encrypted_password = encrypt(raw_password)
-        user.update_mult_cols(password=encrypted_password, has_reset_password=True)
-        
-        # Get company details
-        company = Company().get()
-        company_initials = company.initials if company else 'SYSTEM'
-        
-        serialized_user = user.serialize()
-        serialized_user['password'] = raw_password
-        mutable_dict = {'email': user.email, 'url': url, **serialized_user}
-        send_mail_flask([user.email], f'User registration {company_initials}', 'auth/user_reg_email_template.html', **mutable_dict)
+        """Email a one-use recovery URL. Never email/reset a temporary password."""
+        from modules.auth.recovery_service import issue_account_link
+        from modules.auth.recovery_service import _configuration
+        _configuration()
+        user.has_reset_password = True
+        user.auth_epoch = (user.auth_epoch or 0) + 1
+        user.save()
+        issue_account_link(user, purpose='reset', source_ip=request.remote_addr or 'admin')
 
     def get_bdos(self, branch_id=None) -> list:
         """

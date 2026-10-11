@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WaterBill account recovery</title></head><body>
+<main><h1>Choose a new password</h1><p>This link expires 30 minutes after it was issued.</p>
+<form method="post" action="/auth/recover" autocomplete="off">
+<input type="hidden" id="recovery-token" name="token" value="">
+<label>New password (12 or more characters)
+<input type="password" name="new_password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+<label>Confirm password
+<input type="password" name="confirm_password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+<button id="recovery-submit" type="submit" disabled>Update password</button></form>
+<p id="recovery-error" aria-live="polite">Opening your secure link…</p>
+</main>
+<script nonce="{{ script_nonce }}">
+(function () {
+  'use strict';
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const token = params.get('token');
+  // Strip it from history before doing anything else; it never hits the server.
+  window.history.replaceState(null, '', window.location.pathname);
+  const field = document.getElementById('recovery-token');
+  const submit = document.getElementById('recovery-submit');
+  const status = document.getElementById('recovery-error');
+  if (token !== null && /^[A-Za-z0-9_-]{40,64}$/.test(token)) {
+    field.value = token;
+    submit.disabled = false;
+    status.textContent = '';
+  } else {
+    status.textContent = 'Invalid link. Request a new password recovery email.';
+  }
+}());
+</script>
+</body></html>

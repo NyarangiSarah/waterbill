@@ -26,64 +26,16 @@ def send_email(subject: str, sender: str,
 
 
 def send_mail_flask(to, subject, template, **kwargs):
+    """Legacy template sender; never accept or log password-like secrets.
+
+    Stage 7 moves all account enrollment/recovery emails to recovery_service.
+    Remaining call sites must use non-credential notification templates only.
     """
-    Method used to send email to respective recipients
-
-    Args:
-        to (list): list of emails of the recipients
-        subject (str): string subject for the email
-        template (str): name of the template to be used to render the email
-
-    Returns:
-        None
-    """
-    try:
-        # Move import inside function to avoid circular import
-        from modules.admin.company import Company
-        
-        # Get company details for the email
-        company_table = Company()
-        company = company_table.get()
-        
-        # Add company to kwargs for template rendering
-        kwargs['companies'] = company
-        
-        # Test template rendering separately
-        html_content = render_template(template, **kwargs)
-        print("Template rendered successfully:")
-        print(html_content[:200])  # Print first 200 chars
-        
-        msg = Message(
-            subject=subject, 
-            sender=(f"{company.name if company else 'SYSTEM'}", 'info@bcakenya.net'), 
-            recipients=to
-        )
-        
-        # Add both plain text and HTML versions
-        msg.body = f"""
-        Hello {kwargs.get('name', 'User')},
-
-        Your system access credentials have been created/reset. Please use the information below to login:
-
-        URL: {kwargs.get('url')}
-        Email: {kwargs.get('email')}
-        Password: {kwargs.get('password')}
-
-        You should be prompted to change the password above on your first login.
-
-        -----
-        Regards,
-        Admin
-        {company.initials if company else 'SYSTEM'}
-        """
-        msg.html = render_template(template, **kwargs)
-        print(f"Sending email to: {to}")
-        print(f"Using template variables: {kwargs}")
-        mail.send(msg)
-        print(f"Email sent successfully to {to}")
-    except Exception as e:
-        print(f"Error sending email: {str(e)}")
-        print(f"Recipients: {to}")
-        print(f"Template variables: {kwargs}")
-        # Re-raise the exception if you want the calling code to handle it
-        raise
+    if any(k in kwargs for k in ('password', 'raw_password', 'token', 'secret')):
+        raise ValueError('Sending credentials through legacy email is forbidden')
+    from flask import current_app
+    html = render_template(template, **kwargs)
+    msg = Message(subject=subject, recipients=list(to))
+    msg.body = 'A WaterBill account notification is available. Please sign in to view it.'
+    msg.html = html
+    mail.send(msg)

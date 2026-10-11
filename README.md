@@ -188,3 +188,13 @@ python -m pytest -q tests/http
 
 **This does not authorize production payment posting or establish licensing
 eligibility, original human authorship or Git history.**
+
+### Stage 7 security changes (10 October 2026)
+
+Password recovery and invitations now use database-backed, 30-minute, single-use
+email links rather than plaintext temporary passwords. A new migration
+`7b71c6d8e2f0` adds credential-recovery audit/rate-limit tables and session
+revocation epochs; see [the Stage 7 operations guide](docs/stage7-account-recovery.md).
+Run the unit tests and the real PostgreSQL/Flask CI jobs before using a staging
+instance. This AI-assisted patch does not establish source ownership, license
+eligibility, real contributor history, successful SMTP delivery or payment readiness.

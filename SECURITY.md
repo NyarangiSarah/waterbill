@@ -110,3 +110,14 @@ Production payment writing is still disabled. Stage 6 does not fix the absence
 of an audited operator identity issuer, actual Safaricom verification, reliable
 customer resource scoping, or proof of ownership. The contact address in this
 repository remains user-designated, not independently verified.
+
+### Stage 7: credential recovery and access limitations
+
+The self-service staff recovery and administrator invitation flow uses HMACed,
+30-minute, single-use links, per-address/IP throttling and DB-backed session
+revocation. Never put tokens in URL queries, log message bodies or screenshots.
+Report a lost key, suspected token leakage or unexpected reset message to the
+maintainer address above; rotate credentials via an authorized operator.
+Legacy emailed-password flows are intentionally retired. Production payment
+writes are still blocked. Full Flask/PostgreSQL/SMTP verification is pending;
+see `docs/stage7-account-recovery.md`.
