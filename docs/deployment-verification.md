@@ -87,3 +87,18 @@ constraint names and the audit index on `staging_operator_proof_uses`.
 Only a real PostgreSQL CI run can establish cross-connection replay prevention.
 A missing trusted operator-token issuer, callback verification or bank
 reconciliation still blocks production enablement.
+
+
+## Stage 6 admin-security release gate
+
+- Run `python scripts/check_admin_route_guards.py` and both pytest suites
+  (`tests/unit`, `tests/http`) on a controlled Python 3.11 GitHub CI runner.
+- Independently exercise the **whole Flask application** with a disposable DB,
+  verified admin and non-admin login, rejected cross-branch operations, missing
+  CSRF, revoked permissions, and user status changes.
+- Confirm that admins can still submit browser form actions with the new
+  CSRF header; custom fetch clients require updates.
+- Keep anonymous password-reset disabled until a safe, rate-limited,
+  time-bound, one-use recovery-token design is implemented and deployed.
+- Do not change production financial-write blocks without a reviewed
+  payment-provider and tenant-authorization release.

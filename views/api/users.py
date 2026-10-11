@@ -3,6 +3,7 @@ Module handles users api route request and responses
 """
 from flask import jsonify, request
 from flask_login import login_required
+from modules.auth.admin_gate import require_admin
 from modules.admin.permissions import Permissions
 from modules.admin.users import Users
 #from db.models.admin.user import User
@@ -15,6 +16,7 @@ from modules.utils.encryption import encrypt, check_password
 
 @app_views.route('/api/users/<user_id>/privileges', methods=['POST'], strict_slashes=True)
 @login_required
+@require_admin("manage_privileges")
 def update_user_privileges(user_id):
     """
     Routes to update the user privileges

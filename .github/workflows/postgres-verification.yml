@@ -39,6 +39,8 @@ jobs:
           python -m pip install -r requirements-test.txt psycopg2-binary==2.9.9
       - name: Refuse unsafe database targets
         run: python scripts/check_pg_test_target.py
+      - name: Check admin route privilege guards
+        run: python scripts/check_admin_route_guards.py
       - name: Confirm continuous Alembic revision chain
         run: python scripts/verify_revision_chain.py
       - name: Exercise full unit suite against isolated PostgreSQL schemas

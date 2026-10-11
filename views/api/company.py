@@ -1,3 +1,4 @@
+from modules.auth.admin_gate import require_admin
 from views import app_views
 from flask import request, jsonify, Response, current_app
 from modules.admin.company import Company
@@ -8,6 +9,7 @@ import asyncio
 
 @app_views.route('/api/company/details', methods=['PUT'])
 @login_required
+@require_admin("manage_company")
 def update_company_details() -> Response:
     """
     Update company details.
@@ -60,6 +62,7 @@ def update_company_details() -> Response:
 
 @app_views.route('/api/company/profile', methods=['PUT'])
 @login_required
+@require_admin("manage_company")
 def update_company_profile():
     """
     Updates company profile including logo
@@ -70,6 +73,7 @@ def update_company_profile():
 
 @app_views.route('/api/company/favicon', methods=['PUT'])
 @login_required
+@require_admin("manage_company")
 def update_company_favicon():
     """Updates the company favicon"""
     try:

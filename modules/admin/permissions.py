@@ -4,6 +4,8 @@ handles user permissions db transactions
 """
 from db.models.admin.permission import Permission, PermissionSchema
 from modules.base_utils import BaseUtils
+from sqlalchemy import Boolean
+from modules.auth.admin_policy import compile_permission_update
 
 
 class Permissions(BaseUtils):
@@ -24,11 +26,13 @@ class Permissions(BaseUtils):
         Returns:
             dictionary of all permissions initialized to false
         """
-        remove_attrs = ['schema', 'id', 'user', 'user_id']
-        permissions = self.props(self.Model)
-        permissions = set(permissions) - set(remove_attrs)
-        dict_permissions = {permission: False for permission in permissions}
-        return dict_permissions
+        # Boolean SQLAlchemy columns only; reflection over class __dict__
+        # also exposes relationships, descriptors, methods and private state.
+        return {
+            column.name: False
+            for column in self.Model.__table__.columns
+            if isinstance(column.type, Boolean)
+        }
 
     def new_permissions_depending_on_list(self, list_of_new_permissions):
         """
@@ -38,10 +42,7 @@ class Permissions(BaseUtils):
         Returns:
             dict of new permissions with the existing in new list marked to true
         """
-        all_permissions = self.all_permissions()
-        for permission in list_of_new_permissions:
-            all_permissions[permission] = True
-        return all_permissions
+        return compile_permission_update(self.all_permissions(), list_of_new_permissions)
 
     def update_permissions(self, user, new_permissions: dict):
         """
@@ -68,10 +69,10 @@ class Permissions(BaseUtils):
         Returns:
             None
         """
-        if not list_permissions_to_set:
-            return
-        existing_permissions = self.get(user=user)
+        # Empty submission means *revoke every permission*, not a no-op.
+        # Reject unknown fields before touching an existing database record.
         new_permissions = self.new_permissions_depending_on_list(list_permissions_to_set)
+        existing_permissions = self.get(user=user)
         if existing_permissions:
             existing_permissions.update_mult_cols(**new_permissions)
             return

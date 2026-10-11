@@ -70,9 +70,34 @@ class Users(BaseUtils):
         user_with_phone = self.get(phone=data.get('phone'))
         if user_with_phone:
             raise ValueError('User with phone number {} already exists'.format(data.get('phone')))
-        mutable_dict = data.copy()
+        allowed = {
+            'name', 'email', 'phone', 'id_no', 'branch_id', 'user_group_id',
+            'team_id', 'nssf_no', 'nhif_no',
+        }
+        if set(data) - allowed - {'cluster'} or not all(data.get(key) for key in (
+                'name', 'email', 'phone', 'id_no', 'branch_id', 'user_group_id')):
+            raise ValueError('Invalid registration fields')
+        mutable_dict = {key: value for key, value in data.items()
+                        if key in allowed and value not in ('', None)}
+        # False/new-user state is SERVER-OWNED, not accepted from the form.
+        mutable_dict['user_verified'] = False
+        mutable_dict['has_reset_password'] = True
+        mutable_dict['active_inactive_status'] = None
         raw_password = self.unique_id()
         encrypted_password = encrypt(raw_password)
+        if 'team_id' in mutable_dict:
+            from db.models.admin.team import Team
+            from modules.auth.admin_policy import validate_team_scope
+            team = Team.query.filter_by(id=mutable_dict['team_id']).first()
+            if team is None:
+                raise ValueError('Invalid team')
+            try:
+                validate_team_scope(
+                    user_branch_id=int(mutable_dict['branch_id']),
+                    team_branch_id=team.branch_id,
+                )
+            except (TypeError, ValueError) as exc:
+                raise ValueError('Team must belong to the selected branch') from exc
         mutable_dict['password'] = encrypted_password
         
         # Create user

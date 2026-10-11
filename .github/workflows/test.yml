@@ -29,7 +29,24 @@ jobs:
               ast.parse(p.read_text(encoding='utf-8'), filename=str(p))
           print(f'Syntax checked {len(candidates)} first-party Python files')
           PY
+      - name: Require authorization guards on sensitive admin routes
+        run: python scripts/check_admin_route_guards.py
       - name: Confirm continuous Alembic revision chain
         run: python scripts/verify_revision_chain.py
       - name: Core regression suite
         run: python -m pytest -q tests/unit
+
+  http-admin-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Flask HTTP harness dependencies
+        run: |
+          python -m pip install -r requirements-test.txt
+          python -m pip install -r requirements-http.txt
+      - name: Exercise real Flask admin gate in isolated mini-application
+        run: python -m pytest -q tests/http

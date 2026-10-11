@@ -1,0 +1,4 @@
+# CI mini-app tests for actual Flask admin authorization decorators.
+# No complete WaterBill web app or real provider connection is started here.
+Flask==3.0.3
+Flask-Login==0.6.3

@@ -95,3 +95,18 @@ This does not establish secure identity issuance, branch-based tenant scoping,
 a trusted M-Pesa callback or production payment authorization. The new
 sandbox status-query adapter never credits funds. See
 `docs/stage5-request-auth-and-provider-sandbox.md` before deployment.
+
+## Stage 6 — administrative authorization (10 October 2026)
+
+Stage 6 introduces explicit permission gates and CSRF for browser-based user,
+roles, branch and company mutations, blocks mass assignment of user-sensitive
+columns, revokes permission flags correctly, and closes unauthenticated account
+activation/password-reset vectors. Self-service password recovery now returns
+503 until a secure token-based replacement exists. The local audit has not
+verified the entire Flask site against a real database or browser. See
+[Stage 6 administration security notes](docs/stage6-admin-hardening.md).
+
+Production payment writing is still disabled. Stage 6 does not fix the absence
+of an audited operator identity issuer, actual Safaricom verification, reliable
+customer resource scoping, or proof of ownership. The contact address in this
+repository remains user-designated, not independently verified.

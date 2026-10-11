@@ -1,3 +1,4 @@
+from modules.auth.admin_gate import require_admin
 from views import app_views
 from flask import request, jsonify, Response
 from flask_login import login_required
@@ -22,6 +23,7 @@ def get_all_clusters():
 
 @app_views.route('/api/clusters/', methods=['POST'])
 @login_required
+@require_admin("manage_branch")
 def new_cluster() -> Tuple[Response, int]:
     """
     Creates a new cluster and returns the cluster's ID.
@@ -45,6 +47,7 @@ def new_cluster() -> Tuple[Response, int]:
 
 @app_views.route('/api/clusters/<int:cluster_id>', methods=['DELETE'])
 @login_required
+@require_admin("manage_branch")
 def delete_cluster(cluster_id: int) -> Response:
     """
     Deletes a cluster.
@@ -65,6 +68,7 @@ def delete_cluster(cluster_id: int) -> Response:
 
 @app_views.route('/api/clusters/<int:cluster_id>', methods=['PUT'])
 @login_required
+@require_admin("manage_branch")
 def edit_cluster(cluster_id: int) -> Response:
     """
     Edits a cluster.

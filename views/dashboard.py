@@ -12,6 +12,7 @@ from modules.utils.bbac import bbac_view
 from views import app_views, cache
 from flask import current_app, flash, jsonify, render_template, abort, request
 from flask_login import login_required, current_user
+from modules.auth.admin_gate import require_admin
 from modules.admin.branches import Branches
 from modules.admin.clusters import Clusters
 from modules.admin.users import Users
@@ -23,7 +24,7 @@ import calendar
 
 @app_views.route('/dashboard/admin', methods=['GET'], strict_slashes=False)
 @login_required
-#@bbac_view
+@require_admin("view_accounts")
 def dashboard_admin() -> str:
     """
     Renders the admin page of the dashboard on the /dashboard/admin route.

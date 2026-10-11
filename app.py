@@ -222,6 +222,14 @@ def create_app():
     flask_app.register_blueprint(mobile_meter_reading_bp)
     flask_app.register_blueprint(mobile_payment_bp)
 
+    @flask_app.context_processor
+    def inject_admin_csrf():
+        # Browser-only nonce for authenticated administrator XHR requests.
+        if current_user.is_authenticated:
+            from modules.auth.admin_policy import csrf_for_session
+            return {"admin_csrf_token": csrf_for_session(session)}
+        return {"admin_csrf_token": ""}
+
     # initialize the login manager
     initialize_login_manager(flask_app)
 

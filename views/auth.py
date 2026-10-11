@@ -10,6 +10,8 @@ from modules.admin.users import Users
 from modules.admin.clients import Clients
 from modules.utils.encryption import check_password
 from modules.auth.redirect_policy import safe_login_next
+from modules.auth.admin_gate import require_admin
+from modules.auth.admin_policy import discard_admin_csrf
 from sqlalchemy.exc import IntegrityError
 #from flask import Blueprint, request, jsonify
 #from werkzeug.security import check_password_hash
@@ -54,6 +56,7 @@ def login():
     if user.has_reset_password:
         return redirect(url_for('app_views.reset_user_password'), 302)
 
+    discard_admin_csrf(session)
     session['user'] = user.serialize()
     login_user(user)
     next_link = safe_login_next(request.args.get('next'))
@@ -70,11 +73,15 @@ def logout():
         A redirect to the login page
     """
     logout_user()
+    discard_admin_csrf(session)
+    session.pop('user', None)
     return redirect(url_for('app_views.index'), 302)
 
 
 # register user
 @app_views.route("/auth/register/user", strict_slashes=False, methods=['POST'])
+@login_required
+@require_admin("manage_privileges")
 def register_user_post():
     """
     Process the registration form on the /register route
@@ -189,6 +196,8 @@ def reset_verify_get():
 
 
 @app_views.route("/auth/register/resend_verification_email/<user_id>", strict_slashes=False, methods=['POST'])
+@login_required
+@require_admin("manage_accounts")
 def resend_verification_email(user_id):
     """
     Process the registration form on the /register route
@@ -212,6 +221,8 @@ def resend_verification_email(user_id):
 
 # reset user password
 @app_views.route("/auth/reset_password/<user_id>", strict_slashes=False, methods=['POST'])
+@login_required
+@require_admin("manage_accounts")
 def reset_password(user_id):
     """
     Process the registration form on the /register route
@@ -236,25 +247,21 @@ def reset_password(user_id):
 # second reset user password
 @app_views.route("/auth/forgotpassword", strict_slashes=False, methods=['POST'])
 def forgot_password():
-    """
-    Process the forgot password request
+    """Fail closed: public temporary-password rotation is not a reset flow.
 
+    Stage 5 allowed anonymous callers to rotate another user's password using
+    only an email address. A durable one-time token, throttling, and recipient
+    confirmation are needed before this endpoint can safely be restored.
     """
-    users_table = Users()
-    user = users_table.get(email=request.form['email'])
-
-    if not user:
-        return jsonify({"error": "Invalid user. Contact administrator", 'success': False}), 404
-    if user.user_verified is False:
-        return jsonify({"error": "Invalid user. Contact bb administrator", 'success': False}), 400
-    try:
-        users_table.reset_password(user)
-    except ValueError as e:
-        return jsonify({"error": str(e), 'success': False}), 400
-    return jsonify({"success": True, 'message': 'Password reset request sent successfully to submitted email.'}), 201
+    return jsonify({
+        'success': False,
+        'error': 'Self-service password reset is unavailable; contact an administrator',
+    }), 503
 
 
 @app_views.route("/auth/activate_or_deactivate_user/<user_id>", strict_slashes=False, methods=['POST'])
+@login_required
+@require_admin("manage_accounts")
 def activate_or_deactivate_user(user_id):
     """
     Process that suspends or restores user

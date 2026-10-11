@@ -9,11 +9,16 @@ from modules.admin.user_groups import UserGroups
 from modules.admin.teams import Teams
 from modules.admin.branches import Branches
 from flask_login import login_required
+from modules.auth.admin_gate import require_admin
+from modules.auth.admin_policy import (
+    AdminAccessDenied, validate_profile_changes, validate_team_scope,
+)
 from typing import Tuple
 
 
 @app_views.route('/dashboard/users/<user_id>', methods=['GET'], strict_slashes=False)
 @login_required
+@require_admin("view_accounts", allow_self=True)
 def dashboard_user(user_id):
     """
     Renders the user page of the dashboard on the /dashboard/user route.
@@ -41,6 +46,7 @@ def dashboard_user(user_id):
 
 @app_views.route('/users/<user_id>', methods=['PUT'], strict_slashes=False)
 @login_required
+@require_admin("manage_accounts")
 def edit_user(user_id):
     """
     Edits a user in the database on the /users/<user_id> route.
@@ -52,9 +58,19 @@ def edit_user(user_id):
     user = users_table.get(id=user_id)
     if not user:
         return abort(404, 'User not found')
-    data = request.form
     try:
+        data = validate_profile_changes(request.form)
+        if 'team_id' in data and data['team_id'] is not None:
+            from db.create import db
+            from db.models.admin.team import Team
+            team = db.session.get(Team, data['team_id'])
+            if team is None:
+                return jsonify({'error': 'Team not found', 'success': False}), 404
+            validate_team_scope(user_branch_id=user.branch_id,
+                                team_branch_id=team.branch_id)
         user.update_mult_cols(**data)
+    except AdminAccessDenied:
+        return jsonify({'error': 'Team assignment scope denied', 'success': False}), 403
     except ValueError as e:
         return jsonify({'error': str(e), 'success': False}), 400
     return jsonify({'success': True, 'message': 'Edited user successfully'}), 201
@@ -62,6 +78,7 @@ def edit_user(user_id):
 
 @app_views.route('/users/user_groups/new', methods=['POST'], strict_slashes=False)
 @login_required
+@require_admin("manage_groups")
 def add_user_group() -> Tuple:
     """
     Adds a new user group to the database on the /users/user_groups/new route.
@@ -80,6 +97,7 @@ def add_user_group() -> Tuple:
 
 @app_views.route('/users/teams/new', methods=['POST'], strict_slashes=False)
 @login_required
+@require_admin("manage_groups")
 def add_new_team() -> Tuple:
     """
     Adds a new team to the database on the /users/teams/new route.
@@ -98,6 +116,7 @@ def add_new_team() -> Tuple:
 
 @app_views.route('/users/user_groups/delete', methods=['DELETE'], strict_slashes=False)
 @login_required
+@require_admin("manage_groups")
 def delete_user_group() -> Tuple:
     """
     Deletes a user group from the database on the /users/user_groups/delete route.
@@ -116,6 +135,7 @@ def delete_user_group() -> Tuple:
 
 @app_views.route('/users/team/delete', methods=['DELETE'], strict_slashes=False)
 @login_required
+@require_admin("manage_groups")
 def delete_user_team() -> Tuple:
     """
     Deletes a user group from the database on the /users/team/delete route.
@@ -136,6 +156,7 @@ def delete_user_team() -> Tuple:
 # edit user group
 @app_views.route('/users/user_groups/edit', methods=['PUT'], strict_slashes=False)
 @login_required
+@require_admin("manage_groups")
 def edit_user_group() -> Tuple:
     """
     Edits a user group in the database on the /users/user_groups/edit route.
@@ -155,6 +176,7 @@ def edit_user_group() -> Tuple:
 # edit team
 @app_views.route('/users/team/edit', methods=['PUT'], strict_slashes=False)
 @login_required
+@require_admin("manage_groups")
 def edit_team() -> Tuple:
     """
     Edits a user group in the database on the /users/team/edit route.
@@ -173,6 +195,7 @@ def edit_team() -> Tuple:
 
 @app_views.route('/users/decline', methods=['DELETE'], strict_slashes=False)
 @login_required
+@require_admin("manage_accounts")
 def decline_user_registration() -> Tuple:
     """
     Declines a user registration from the database on the /users/decline route.
@@ -192,6 +215,7 @@ def decline_user_registration() -> Tuple:
 
 @app_views.route('/users/approve', methods=['PUT'], strict_slashes=False)
 @login_required
+@require_admin("manage_accounts")
 def approve_user_registration() -> Tuple:
     """
     Approves a user registration from the database on the /users/approve route.
@@ -211,6 +235,7 @@ def approve_user_registration() -> Tuple:
 
 @app_views.route('/users/<user_id>/admin/edit', methods=['PUT'], strict_slashes=False)
 @login_required
+@require_admin("manage_privileges")
 def dashboard_admin_user(user_id):
     """
     Renders the user page of the dashboard on the /users/<user_id>/admin/edit route.

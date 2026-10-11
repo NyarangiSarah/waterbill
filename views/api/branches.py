@@ -1,3 +1,4 @@
+from modules.auth.admin_gate import require_admin
 from views import app_views
 from flask import request, jsonify, Response, current_app
 from modules.admin.clusters import Clusters
@@ -25,6 +26,7 @@ def get_all_branches():
 
 @app_views.route('/api/branches', methods=['POST'])
 @login_required
+@require_admin("manage_branch")
 def add_branch():
     """
     Add a new branch to the database.
@@ -68,6 +70,7 @@ def add_branch():
 
 @app_views.route('/api/branches/<int:branch_id>', methods=['DELETE'])
 @login_required
+@require_admin("manage_branch")
 def delete_branch(branch_id: int) -> Tuple[Response, int]:
     """
     Delete a branch from the database.
@@ -89,6 +92,7 @@ def delete_branch(branch_id: int) -> Tuple[Response, int]:
 
 @app_views.route('/api/branches/<int:branch_id>', methods=['PUT'])
 @login_required
+@require_admin("manage_branch")
 def edit_branch(branch_id: int) -> Tuple[Response, int]:
     """
     Edit a branch in the database.
@@ -128,6 +132,7 @@ def edit_branch(branch_id: int) -> Tuple[Response, int]:
 
 @app_views.route('/api/branches/<int:branch_id>/capping', methods=['PUT'])
 @login_required
+@require_admin("manage_branch")
 def update_branch_capping(branch_id: int) -> Tuple[Response, int]:
     """
     Update the data capping date for a branch.
@@ -157,6 +162,7 @@ def update_branch_capping(branch_id: int) -> Tuple[Response, int]:
     
 @app_views.route('/api/branches/<int:branch_id>/capping', methods=['DELETE'])
 @login_required
+@require_admin("manage_branch")
 def delete_branch_capping(branch_id: int) -> Tuple[Response, int]:
     """
     Delete the data capping date for a branch.

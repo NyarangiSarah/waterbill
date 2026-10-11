@@ -164,3 +164,27 @@ Full operating and safety instructions: [Stage 5 security runbook](docs/stage5-r
 The contact address `kingharryde1@gmail.com` is user-designated for
 maintenance, **not** verified copyright ownership. The Stage 1–5 changes
 were AI-assisted and require truthful authorship disclosure.
+
+## Stage 6 — administration authorization and CSRF
+
+Stage 6 addresses high-risk browser administration weaknesses. Existing login-only
+user, role and privileges routes now require a fresh per-request database-backed
+privilege check and same-origin, per-session CSRF header. Unknown profile fields
+and permission flags are rejected. Account activation/reset and user creation
+are admin-only; the legacy anonymous password-rotation endpoint is disabled.
+
+Review [the Stage 6 security and compatibility runbook](docs/stage6-admin-hardening.md)
+before updating deployed clients. Admin jQuery pages receive the CSRF header
+through `static/js/admin/csrf.js`; independently authored HTTP clients must be
+updated. The running app and real DB/browser pathways still require verification.
+
+```bash
+python -m pytest -q tests/unit
+python scripts/check_admin_route_guards.py
+# With Flask dependencies installed on a CI/dev host:
+python -m pip install -r requirements-test.txt -r requirements-http.txt
+python -m pytest -q tests/http
+```
+
+**This does not authorize production payment posting or establish licensing
+eligibility, original human authorship or Git history.**
