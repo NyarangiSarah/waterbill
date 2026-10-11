@@ -20,3 +20,8 @@ authorship percentages or provenance are requested.
 Do not add a license file, a copyright assignment, made-up contributors, or a
 retroactive history without actual rights and evidence. Do not treat a public
 contact address as an identity verification result.
+
+**Additional AI disclosure (10 October 2026):** The round 3 offline utility
+operations code, associated unit tests, CLI and documentation were produced
+with extensive AI assistance. They are not evidence of predominantly human-
+written authorship, and their inclusion does not change historical commits.

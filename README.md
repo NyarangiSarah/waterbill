@@ -252,3 +252,14 @@ field-service, import and notification planning. Its offline JSON CLI is
 field commands, payment postings, or actual customer messages. See
 [`docs/stage15-operational-expansion.md`](docs/stage15-operational-expansion.md)
 for sample input, operational boundaries, tests and explicit AI disclosure.
+
+## AI-assisted operational expansion, round 3
+
+The optional `water_operations` package now includes additional offline
+inventory, procurement, meter, leakage, field evidence, finance-oversight,
+quality, privacy, and operational-resilience reviews, plus the read-only
+`scripts/utility_review_cli.py`. See
+[`docs/operational-expansion-round3.md`](docs/operational-expansion-round3.md)
+for module boundaries, tests and explicit AI-authorship disclosure. This
+addition is **not** a substitute for verified deployment, legal ownership,
+30 genuine historical commits or evidence of predominantly human-written code.
